@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="המטבח לשבת">
   <title>המטבח שלנו לשבת</title>
 
-  <!-- אייקון אפליקציה + Manifest להתקנה כאפליקציה מלאה (PWA) -->
+  <!-- אייקון אפליקציה + Manifest -->
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="manifest" href="./manifest.json">
@@ -161,12 +161,7 @@
             <div id="header-shabbat-sub" class="text-[11px] font-semibold text-teal-700 truncate">טוען זמני כניסת שבת...</div>
           </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btn-header-install" onclick="triggerPwaInstall()" class="hidden bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white text-[11px] font-extrabold px-3 py-2 rounded-xl shadow-sm transition">
-            📲 התקן
-          </button>
-          <button id="btn-header-settings" onclick="openSettingsPage()" title="הגדרות" class="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-teal-50 text-slate-700 flex items-center justify-center text-lg transition shrink-0">⚙️</button>
-        </div>
+        <button id="btn-header-settings" onclick="openSettingsPage()" title="הגדרות" class="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-teal-50 text-slate-700 flex items-center justify-center text-lg transition shrink-0">⚙️</button>
       </div>
 
       <!-- סרגל טיימרים צף (פעיל מעל כל המסכים) -->
@@ -286,15 +281,15 @@
             <!-- הפעלת התראת רקע ב-ntfy לטיימרים -->
             <label id="timer-bg-ntfy-row" class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 cursor-pointer">
               <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-800">🔔 התראת רקע לטיימר (עובד גם באפליקציה אחרת / מסך נעול)</div>
-                <div id="timer-bg-ntfy-sub" class="text-[10px] text-slate-500">שולח התראת ntfy אוטומטית בדיוק כשהטיימר נגמר</div>
+                <div class="text-xs font-bold text-slate-800">🔔 התראת רקע לטיימר (במעבר לאפליקציה אחרת / מסך נעול)</div>
+                <div id="timer-bg-ntfy-sub" class="text-[10px] text-slate-500">שולח התראת ntfy בסיום + מציג התראה למעלה כמה זמן נשאר</div>
               </div>
               <input type="checkbox" id="chk-timer-bg-ntfy" onchange="toggleTimerBgNtfy(this.checked)" class="w-5 h-5 accent-teal-600 shrink-0">
             </label>
           </div>
         </div>
 
-        <!-- כרטיס תזכורות לפני שבת (נקי) -->
+        <!-- כרטיס תזכורות לפני שבת -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -317,7 +312,7 @@
       </section>
 
       <!-- =====================================================================
-           מסך הגדרות מלא ונוח (כרטיסי אקורדיון מרווחים, סגורים כברירת מחדל)
+           מסך הגדרות מלא ונוח (ללא כרטיס התקנה — נקי ומרווח)
            ===================================================================== -->
       <section id="tab-settings" class="tab-view hidden space-y-2.5">
         <div class="flex items-center justify-between px-1 pb-1">
@@ -374,7 +369,7 @@
           </div>
         </div>
 
-        <!-- 3. התראות Push (ntfy + Apps Script) -->
+        <!-- 3. התראות Push (ntfy + Apps Script + טוקן אישי נגד 429) -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
           <button type="button" onclick="toggleSettingsSection('sec-push')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition">
             <span class="text-sm font-extrabold text-slate-900">🔔 התראות Push (ntfy + Apps Script)</span>
@@ -384,6 +379,11 @@
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">שם ערוץ פרטי ב-ntfy (רק השם, בלי כתובת ובלי רווחים)</label>
               <input type="text" id="set-ntfy" placeholder="למשל: shabbat-kitchen-8492" dir="ltr" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">טוקן אישי מ-ntfy.sh (מונע שגיאת 429 משרתי גוגל)</label>
+              <input type="password" id="set-ntfy-token" placeholder="tk_..." dir="ltr" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-mono">
+              <p class="text-[10px] text-slate-500 mt-1">בחשבון חינמי ב-ntfy.sh ← Account ← Access tokens ← Generate token (בלי תאריך תפוגה).</p>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">כתובת Web App של Google Apps Script (מסתיימת ב-/exec)</label>
@@ -423,25 +423,10 @@
           </div>
         </div>
 
-        <!-- 5. התקנת אפליקציה ואבחון PWA -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-          <button type="button" onclick="toggleSettingsSection('sec-install')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition">
-            <span class="text-sm font-extrabold text-slate-900">📲 התקנה כאפליקציה ואבחון</span>
-            <svg id="sec-install-chevron" class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-          </button>
-          <div id="sec-install-body" class="hidden border-t border-slate-100 p-4 pt-3 space-y-3">
-            <button onclick="triggerPwaInstall()" class="w-full bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white text-sm font-extrabold py-3 rounded-xl shadow-sm transition">
-              📲 התקן כאפליקציה על מסך הבית
-            </button>
-            <button type="button" onclick="runPwaDiagnostics()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 rounded-xl transition">
-              🔍 בדוק למה כפתור ההתקנה לא מופיע
-            </button>
-            <div id="pwa-diag-box" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1.5 leading-relaxed"></div>
-            <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
-              <span id="settings-gemini-status">מפתחות Gemini API: בודק...</span>
-              <span id="settings-version-label" class="font-bold"></span>
-            </div>
-          </div>
+        <!-- שורת סטטוס וגרסה נקייה בתחתית -->
+        <div class="pt-3 pb-1 text-center text-[11px] font-semibold text-slate-400 space-y-0.5">
+          <div id="settings-gemini-status">מפתחות Gemini API: בודק...</div>
+          <div>המטבח שלנו לשבת • <span id="settings-version-label"></span></div>
         </div>
       </section>
     </main>
@@ -496,12 +481,13 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.3';
+    const APP_VERSION = 'v1.4';
     const PRIMARY_GEMINI_MODEL = 'gemini-3.5-flash';
     const FALLBACK_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
     const NICKNAME_STORAGE = 'nr_shopping_nickname';
     const TIMERS_STORAGE = 'nr_kitchen_running_timers_v1';
     const TIMER_BG_NTFY_STORAGE = 'nr_kitchen_timer_bg_ntfy';
+    const ACTIVE_TIMER_NOTIF_TAG = 'kitchen-timer-active';
 
     const RECIPE_CATEGORIES = [
       'סלטים', 'דגים', 'מרקים', 'עיקריות ותוספות', 'חלות ומאפים', 'עוגות וקינוחים', 'כללי'
@@ -522,7 +508,6 @@
       { id: 'pt_6', label: 'עוגה בתנור', minutes: 40 }
     ];
 
-    // בית שמש: מנהג ירושלים ובית שמש = 40 דק' לפני השקיעה + גובה 350 מ'
     const CITIES = {
       beit_shemesh: { name: 'בית שמש', lat: 31.7470, lng: 34.9881, elev: 350, b: 40 },
       jerusalem:    { name: 'ירושלים', lat: 31.7683, lng: 35.2137, elev: 780, b: 40 },
@@ -533,7 +518,6 @@
 
     const DAYS_HE = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 
-    // 1. אותו פרויקט Firebase של אפליקציית הקניות
     const firebaseConfig = {
       apiKey: "AIzaSyAZ5QTVDpaHDyr_vsDRU09LcRAQlMJJb9w",
       authDomain: "shopping-list-home-a0635.firebaseapp.com",
@@ -556,44 +540,12 @@
       db = getFirestore(app);
     }
 
-    // רישום Service Worker להתקנת PWA מלאה באנדרואיד
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
 
-    let deferredInstallPrompt = null;
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      document.getElementById('btn-header-install')?.classList.remove('hidden');
-    });
-
-    window.addEventListener('appinstalled', () => {
-      deferredInstallPrompt = null;
-      document.getElementById('btn-header-install')?.classList.add('hidden');
-      showToast('האפליקציה הותקנה על מסך הבית! 🎉');
-    });
-
-    window.triggerPwaInstall = async () => {
-      if (!deferredInstallPrompt) {
-        if (window.matchMedia('(display-mode: standalone)').matches) {
-          return showToast('האפליקציה כבר מותקנת ופועלת במצב אפליקציה!', 'info');
-        }
-        window.openSettingsPage('sec-install');
-        window.runPwaDiagnostics();
-        return showToast('בדוק למטה באבחון אם אחד מקבצי ההתקנה חסר ב-GitHub, או לחץ על תפריט 3 הנקודות בכרום ← "התקן אפליקציה".', 'info', 5500);
-      }
-      deferredInstallPrompt.prompt();
-      const { outcome } = await deferredInstallPrompt.userChoice;
-      if (outcome === 'accepted') {
-        deferredInstallPrompt = null;
-        document.getElementById('btn-header-install')?.classList.add('hidden');
-      }
-    };
-
-    // 2. מצב האפליקציה
     const state = {
       user: null,
       nickname: localStorage.getItem(NICKNAME_STORAGE) || 'נחמן',
@@ -610,6 +562,7 @@
         pantryItems: [...DEFAULT_PANTRY],
         presetTimers: [...DEFAULT_PRESET_TIMERS],
         ntfyTopic: '',
+        ntfyToken: '',
         appsScriptUrl: '',
         cityKey: 'beit_shemesh',
         candleMinutes: 40,
@@ -634,11 +587,14 @@
     let timerTickInterval = null;
     let sharedAudioCtx = null;
     let alarmLoopId = null;
+    let lastActiveNotifUpdateMs = 0;
+    let lastActiveNotifSignature = '';
 
     const uid = (p = 'id') => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/["'״׳().,-]/g, ' ').replace(/\s+/g, ' ').trim();
     const cleanTopic = (raw) => String(raw || '').trim().replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/^\/+|\/+$/g, '').replace(/\s+/g, '');
+    const cleanToken = (raw) => String(raw || '').trim().replace(/^Bearer\s+/i, '');
 
     function getActiveCityPayload() {
       const base = CITIES[state.kitchenSettings.cityKey] || CITIES.beit_shemesh;
@@ -648,7 +604,7 @@
     }
 
     // =========================================================================
-    // 3. מנוע צלצול רצוף לטיימרים + Web Worker לרקע + התראת ntfy ברקע
+    // 3. מנוע צלצול רצוף לטיימרים + התראה שוטפת למעלה כמה זמן נשאר + ntfy ברקע
     // =========================================================================
     function unlockAudioContext() {
       try {
@@ -719,7 +675,93 @@
       }
     }
 
-    async function showTimerSystemNotification(timer) {
+    // סגירת ההתראה השוטפת כשהטיימרים נגמרו או בוטלו
+    async function clearActiveTimerNotification() {
+      lastActiveNotifSignature = '';
+      if (!('serviceWorker' in navigator)) return;
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg?.getNotifications) return;
+        const list = await reg.getNotifications({ tag: ACTIVE_TIMER_NOTIF_TAG });
+        list.forEach(n => n.close());
+      } catch (e) {}
+    }
+
+    // התראה שקטה שוטפת בווילון ההתראות של הפלאפון שמראה כמה זמן נשאר ושעת סיום
+    async function updateActiveTimerNotification(force = false) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+      const activeTimers = state.runningTimers.filter(t => !t.finished);
+      if (!activeTimers.length) {
+        await clearActiveTimerNotification();
+        return;
+      }
+
+      const now = Date.now();
+      const sorted = [...activeTimers].sort((a, b) => {
+        const ra = a.paused ? a.remainingMs : Math.max(0, a.endAt - now);
+        const rb = b.paused ? b.remainingMs : Math.max(0, b.endAt - now);
+        return ra - rb;
+      });
+      const nearest = sorted[0];
+      const nearestRem = nearest.paused ? nearest.remainingMs : Math.max(0, nearest.endAt - now);
+
+      // מרווח עדכון חכם למניעת חסימת קצב באנדרואיד: כל 5 שנ' מעל דקה, כל 2 שנ' בדקה האחרונה
+      const minIntervalMs = nearestRem <= 60000 ? 2000 : 5000;
+      if (!force && (now - lastActiveNotifUpdateMs) < minIntervalMs) return;
+
+      let title = '';
+      let body = '';
+
+      if (sorted.length === 1) {
+        const t = sorted[0];
+        const rem = t.paused ? t.remainingMs : Math.max(0, t.endAt - now);
+        const timeStr = formatCountdown(rem);
+        title = t.paused
+          ? `⏸️ ${t.label} (מושהה) — ${timeStr}`
+          : `⏱️ ${t.label} — נשארו ${timeStr}`;
+        body = t.paused
+          ? 'הטיימר מושהה • לחץ לחזרה לאפליקציה'
+          : `מסתיים בשעה ${formatTimeHHMM(new Date(t.endAt))} • לחץ לפתיחה`;
+      } else {
+        title = `⏱️ ${sorted.length} טיימרים פעילים • הקרוב: ${formatCountdown(nearestRem)}`;
+        body = sorted.slice(0, 3).map(t => {
+          const rem = t.paused ? t.remainingMs : Math.max(0, t.endAt - now);
+          const endStr = t.paused ? 'מושהה' : `עד ${formatTimeHHMM(new Date(t.endAt))}`;
+          return `${t.label}: ${formatCountdown(rem)} (${endStr})`;
+        }).join(' | ');
+      }
+
+      const sig = `${title}__${body}`;
+      if (!force && sig === lastActiveNotifSignature) return;
+
+      lastActiveNotifUpdateMs = now;
+      lastActiveNotifSignature = sig;
+
+      const opts = {
+        body,
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        dir: 'rtl',
+        tag: ACTIVE_TIMER_NOTIF_TAG,
+        silent: true,
+        renotify: false,
+        requireInteraction: true
+      };
+
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg?.showNotification) {
+            await reg.showNotification(title, opts);
+            return;
+          }
+        }
+        new Notification(title, opts);
+      } catch (e) {}
+    }
+
+    async function showTimerFinishedNotification(timer) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
       const opts = {
         body: `${timer.label} — הזמן הסתיים!`,
@@ -727,8 +769,10 @@
         badge: './icon-192.png',
         dir: 'rtl',
         requireInteraction: true,
+        renotify: true,
+        silent: false,
         vibrate: [500, 200, 500, 200, 500],
-        tag: `kitchen-timer-${timer.id}`
+        tag: `kitchen-timer-done-${timer.id}`
       };
       try {
         if ('serviceWorker' in navigator) {
@@ -742,31 +786,19 @@
       } catch (e) {}
     }
 
-    // תזמון התראת Push ב-ntfy לסוף הטיימר — עובד גם כשעוברים לאפליקציה אחרת או כשהמסך נעול!
+    // תזמון התראת Push ב-ntfy לסוף הטיימר (עם טוקן אישי אם הוגדר)
     async function scheduleTimerBackgroundNtfy(label, endAtMs) {
       if (!state.timerBgNtfy) return false;
       const topic = cleanTopic(state.kitchenSettings.ntfyTopic);
+      const token = cleanToken(state.kitchenSettings.ntfyToken);
       if (!topic) return false;
       const remainingSec = Math.floor((endAtMs - Date.now()) / 1000);
-      if (remainingSec < 12) return false; // ntfy דורש השהייה של לפחות 10 שניות
+      if (remainingSec < 12) return false;
 
       const endAtSec = Math.floor(endAtMs / 1000);
       const gasUrl = (state.kitchenSettings.appsScriptUrl || '').trim();
 
-      // מנסה קודם ישירות מול ntfy.sh (מהיר, עם Priority 5 ו-Delay מדויק), ואם נכשל עובר ל-Apps Script
-      try {
-        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
-          method: 'POST',
-          headers: {
-            'Delay': String(endAtSec),
-            'Priority': '5',
-            'Tags': 'alarm_clock,rotating_light'
-          },
-          body: `⏰ הטיימר הסתיים: ${label}!`
-        });
-        if (res.ok) return true;
-      } catch (e) {}
-
+      // העדפה ל-Apps Script (יציב מול סינוני רשת ודפדפנים), וגיבוי בשליחה ישירה
       if (gasUrl) {
         try {
           const res = await fetch(gasUrl, {
@@ -776,15 +808,29 @@
             body: JSON.stringify({
               action: 'scheduleTimer',
               ntfyTopic: topic,
+              ntfyToken: token,
               label,
               endAtMs
             })
           });
           const data = await res.json().catch(() => null);
-          return Boolean(data?.ok);
+          if (data?.ok) return true;
         } catch (e) {}
       }
-      return false;
+
+      try {
+        const q = new URLSearchParams({ delay: String(endAtSec), priority: '5', tags: 'alarm_clock,rotating_light' });
+        const headers = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}?${q.toString()}`, {
+          method: 'POST',
+          headers,
+          body: `⏰ הטיימר הסתיים: ${label}!`
+        });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
     }
 
     function renderAlarmOverlay() {
@@ -811,6 +857,7 @@
       renderAlarmOverlay();
       renderFloatingTimers();
       renderBadges();
+      updateActiveTimerNotification(true);
     };
 
     window.snoozeFinishedTimers = (extraMins) => {
@@ -830,6 +877,7 @@
       renderAlarmOverlay();
       renderFloatingTimers();
       renderBadges();
+      updateActiveTimerNotification(true);
       showToast(`נוספו ${extraMins} דקות לטיימר ⏱️`, 'info');
     };
 
@@ -979,6 +1027,7 @@
             pantryItems: Array.isArray(d.pantryItems) ? d.pantryItems : [...DEFAULT_PANTRY],
             presetTimers: Array.isArray(d.presetTimers) ? d.presetTimers : [...DEFAULT_PRESET_TIMERS],
             ntfyTopic: cleanTopic(d.ntfyTopic),
+            ntfyToken: cleanToken(d.ntfyToken),
             appsScriptUrl: String(d.appsScriptUrl || '').trim(),
             cityKey,
             candleMinutes: Number(d.candleMinutes) > 0 ? Number(d.candleMinutes) : defaultB,
@@ -1023,7 +1072,7 @@
     });
 
     // =========================================================================
-    // 5. זמני הדלקת נרות (Hebcal API — 40 דק' לפני השקיעה וגובה 350 מ' לבית שמש)
+    // 5. זמני הדלקת נרות (Hebcal API)
     // =========================================================================
     async function fetchShabbatTimes() {
       const city = getActiveCityPayload();
@@ -2076,7 +2125,7 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
     };
 
     // =========================================================================
-    // 10. לשונית 3: אירוח (מנות להכנות + פריטי קניות ישירים לרשימת הקניות!)
+    // 10. לשונית 3: אירוח (מנות להכנות + פריטי קניות ישירים לרשימת הקניות)
     // =========================================================================
     function renderGuestsTab() {
       const container = document.getElementById('guests-list-container');
@@ -2149,7 +2198,6 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
       let shopAdded = 0;
 
       if (nextOn) {
-        // 1) מנות להכנות לשבת
         (g.favorites || []).forEach(fav => {
           const title = (fav.title || '').trim();
           if (!title) return;
@@ -2182,7 +2230,6 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
           }
         });
 
-        // 2) פריטי קניות — מדלגים על ההכנות ונכנסים ישירות ל-activeList ברשימת הקניות!
         (g.shoppingItems || []).forEach(si => {
           const rawName = (si.name || '').trim();
           if (!rawName) return;
@@ -2248,7 +2295,6 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
           }
         });
       } else {
-        // הסרה מהכנות לשבת
         state.prepItems.forEach(p => {
           if (!(p.guestIds || []).includes(g.id)) return;
           const nextIds = (p.guestIds || []).filter(id => id !== g.id);
@@ -2262,7 +2308,6 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
           }
         });
 
-        // הסרת פריטי קניות שנוספו אך ורק עבור אורח זה (ועדיין לא נקנו)
         state.shoppingActiveList.forEach(a => {
           const fIds = Array.isArray(a.fromGuestIds) ? a.fromGuestIds : [];
           if (!fIds.includes(g.id)) return;
@@ -2346,7 +2391,6 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
             <input type="text" id="gf-notes" value="${esc(g?.notes || '')}" placeholder="למשל: בלי חריף, אוהבים מתוק" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
           </div>
 
-          <!-- חלק 1: מנות להכנה -->
           <div class="space-y-2 border-t border-slate-100 pt-3">
             <div class="flex items-center justify-between">
               <label class="text-xs font-extrabold text-teal-800">🍳 מנות אהובות (נכנס להכנות לשבת)</label>
@@ -2355,7 +2399,6 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
             <div id="gf-favs-list" class="space-y-2">${favs.map(renderGuestFavRow).join('')}</div>
           </div>
 
-          <!-- חלק 2: קניות ישירות -->
           <div class="space-y-2 border-t border-slate-100 pt-3">
             <div class="flex items-center justify-between">
               <label class="text-xs font-extrabold text-purple-800">🛒 קניות עבור האורח (ישר לקניות, בלי הכנות)</label>
@@ -2423,7 +2466,7 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
     };
 
     // =========================================================================
-    // 11. טיימרים מקבילים + Web Worker + התראת רקע ntfy
+    // 11. טיימרים מקבילים + Web Worker + התראה שוטפת למעלה + התראת רקע ntfy
     // =========================================================================
     function startBackgroundTicker() {
       if (!timerWorker && window.Worker && window.Blob) {
@@ -2447,6 +2490,7 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
       startBackgroundTicker();
       checkTimersNow();
       renderFloatingTimers();
+      updateActiveTimerNotification(true);
     }
 
     function saveRunningTimers() {
@@ -2474,7 +2518,7 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
 
       unlockAudioContext();
       if ('Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission().catch(() => {});
+        await Notification.requestPermission().catch(() => {});
       }
 
       const ms = Math.round(mins * 60 * 1000);
@@ -2494,6 +2538,7 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
       startBackgroundTicker();
       renderFloatingTimers();
       renderBadges();
+      updateActiveTimerNotification(true);
 
       const scheduledBg = await scheduleTimerBackgroundNtfy(finalLabel, endAt);
       const bgMsg = scheduledBg ? ' • תוזמנה גם התראת רקע ב-ntfy 🔔' : '';
@@ -2528,6 +2573,7 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
       }
       saveRunningTimers();
       renderFloatingTimers();
+      updateActiveTimerNotification(true);
     };
 
     window.addMinuteTimer = (id) => {
@@ -2539,6 +2585,7 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
       saveRunningTimers();
       renderAlarmOverlay();
       renderFloatingTimers();
+      updateActiveTimerNotification(true);
     };
 
     window.dismissTimer = (id) => {
@@ -2547,6 +2594,7 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
       renderAlarmOverlay();
       renderFloatingTimers();
       renderBadges();
+      updateActiveTimerNotification(true);
     };
 
     function checkTimersNow() {
@@ -2565,16 +2613,21 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
       });
       if (newlyFinished.length) {
         saveRunningTimers();
-        newlyFinished.forEach(t => showTimerSystemNotification(t));
+        newlyFinished.forEach(t => showTimerFinishedNotification(t));
+        updateActiveTimerNotification(true);
         renderAlarmOverlay();
-      } else if (state.runningTimers.some(t => t.finished)) {
-        renderAlarmOverlay();
+      } else {
+        if (state.runningTimers.some(t => t.finished)) {
+          renderAlarmOverlay();
+        }
+        updateActiveTimerNotification(false);
       }
       renderFloatingTimers();
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) checkTimersNow();
+      checkTimersNow();
+      if (document.hidden) updateActiveTimerNotification(true);
     });
     window.addEventListener('focus', () => checkTimersNow());
 
@@ -2634,7 +2687,7 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
     };
 
     // =========================================================================
-    // 12. לשונית 4: תזכורות לפני שבת + סנכרון מלא עם קריאת שגיאות אמיתית
+    // 12. לשונית 4: תזכורות לפני שבת + סנכרון עם טוקן אישי
     // =========================================================================
     function describeReminderTiming(rem) {
       if (rem.mode === 'before_shabbat') {
@@ -2674,15 +2727,14 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
         `).join('');
       }
 
-      // עדכון מתג התראת רקע לטיימרים
       const chk = document.getElementById('chk-timer-bg-ntfy');
       const sub = document.getElementById('timer-bg-ntfy-sub');
       const hasTopic = Boolean(cleanTopic(state.kitchenSettings.ntfyTopic));
       if (chk) chk.checked = state.timerBgNtfy && hasTopic;
       if (sub) {
         sub.textContent = hasTopic
-          ? `שולח התראת ntfy דחופה לערוץ "${cleanTopic(state.kitchenSettings.ntfyTopic)}" בדיוק בסיום`
-          : 'כדי להפעיל ברקע: הגדר שם ערוץ ntfy בהגדרות (⚙️)';
+          ? `מציג למעלה כמה זמן נשאר + שולח ntfy לערוץ "${cleanTopic(state.kitchenSettings.ntfyTopic)}" בסיום`
+          : 'מציג התראה למעלה כמה זמן נשאר (להתראת ntfy ברקע הגדר ערוץ ב-⚙️)';
       }
 
       const setupNeeded = !hasTopic || !state.kitchenSettings.appsScriptUrl;
@@ -2821,38 +2873,41 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
       box.classList.remove('hidden');
     }
 
-    // בדיקה ישירה מהטלפון ל-ntfy.sh (ללא תלות ב-Apps Script, בודקת שהטלפון והערוץ תקינים)
     window.testNtfyDirect = async () => {
       const topic = cleanTopic(document.getElementById('set-ntfy')?.value || state.kitchenSettings.ntfyTopic);
+      const token = cleanToken(document.getElementById('set-ntfy-token')?.value || state.kitchenSettings.ntfyToken);
       if (!topic) return showToast('נא להזין קודם שם ערוץ ntfy', 'alert');
 
       setPushDebugStatus(true, `שולח בדיקה ישירה לערוץ <b dir="ltr">${esc(topic)}</b>...`);
       try {
-        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+        const q = new URLSearchParams({ priority: '4', tags: 'stew,white_check_mark' });
+        const headers = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}?${q.toString()}`, {
           method: 'POST',
-          headers: { 'Priority': '4', 'Tags': 'stew,white_check_mark' },
+          headers,
           body: 'בדיקה ישירה מהאפליקציה: אם זה הגיע — ntfy בטלפון תקין 100%! 🍲'
         });
         const txt = await res.text().catch(() => '');
         if (res.ok) {
-          setPushDebugStatus(true, `✅ <b>נשלח בהצלחה ל-ntfy (קוד ${res.status})!</b><br>ערוץ: <code dir="ltr">${esc(topic)}</code><br>אם לא קפצה התראה בטלפון תוך 5 שניות — בדוק שבאפליקציית ntfy נרשמת בדיוק לאותו שם ערוץ ושהתראות/סוללה לא חסומות בסמסונג.`);
+          setPushDebugStatus(true, `✅ <b>נשלח בהצלחה ישירות ל-ntfy (קוד ${res.status})!</b><br>ערוץ: <code dir="ltr">${esc(topic)}</code>`);
         } else {
-          setPushDebugStatus(false, `❌ <b>שרת ntfy החזיר שגיאה (${res.status}):</b><br><span dir="ltr" class="font-mono">${esc(txt.slice(0, 150))}</span>`);
+          setPushDebugStatus(false, `❌ <b>שרת ntfy החזיר שגיאה (${res.status}):</b><br><span dir="ltr" class="font-mono">${esc(txt.slice(0, 180))}</span>`);
         }
       } catch (e) {
-        setPushDebugStatus(false, `❌ <b>שגיאת רשת בשליחה ישירה ל-ntfy:</b> ${esc(e.message)}`);
+        setPushDebugStatus(false, `❌ <b>השליחה הישירה מהדפדפן נחסמה (${esc(e.message)}).</b><br>זה קורה לעיתים בגלל סינון אינטרנט או חסימת דפדפן — השתמש ב<b>בדיקה דרך Apps Script</b> עם טוקן אישי.`);
       }
     };
 
-    // בדיקה דרך Google Apps Script (ללא no-cors כדי לקרוא תשובה/שגיאה אמיתית!)
     window.testNtfyViaAppsScript = async () => {
       const topic = cleanTopic(document.getElementById('set-ntfy')?.value || state.kitchenSettings.ntfyTopic);
+      const token = cleanToken(document.getElementById('set-ntfy-token')?.value || state.kitchenSettings.ntfyToken);
       const url = (document.getElementById('set-gas')?.value || state.kitchenSettings.appsScriptUrl || '').trim();
       if (!topic || !url) {
         return showToast('נא להזין ערוץ ntfy וכתובת Apps Script לפני הבדיקה.', 'alert', 4000);
       }
       if (!url.includes('/exec')) {
-        return setPushDebugStatus(false, '❌ כתובת ה-Apps Script חייבת להסתיים ב-<code dir="ltr">/exec</code> (לא <code dir="ltr">/dev</code> ולא כתובת העורך).');
+        return setPushDebugStatus(false, '❌ כתובת ה-Apps Script חייבת להסתיים ב-<code dir="ltr">/exec</code>.');
       }
 
       setPushDebugStatus(true, 'בודק חיבור מול Google Apps Script...');
@@ -2861,28 +2916,29 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           redirect: 'follow',
-          body: JSON.stringify({ action: 'test', ntfyTopic: topic })
+          body: JSON.stringify({ action: 'test', ntfyTopic: topic, ntfyToken: token })
         });
         const rawText = await res.text();
         let data = null;
         try { data = JSON.parse(rawText); } catch (e) {}
 
         if (!data) {
-          return setPushDebugStatus(false, `❌ <b>Apps Script לא החזיר JSON (קוד ${res.status}).</b><br>לרוב זה קורה אם בפריסה לא נבחר <b>"למי יש גישה: כל אחד"</b>, או שכתובת ה-Web App שגויה.`);
+          return setPushDebugStatus(false, `❌ <b>Apps Script לא החזיר JSON (קוד ${res.status}).</b><br>ודא שבפריסה נבחר <b>"למי יש גישה: כל אחד"</b>.`);
         }
         if (data.ok) {
-          setPushDebugStatus(true, `✅ <b>עבד! Apps Script (${esc(data.version || '')}) שלח ל-ntfy (קוד ${data.ntfyStatus}).</b><br>ערוץ: <code dir="ltr">${esc(data.topic || topic)}</code>`);
+          setPushDebugStatus(true, `✅ <b>עבד! Apps Script (${esc(data.version || '')}) שלח ל-ntfy (קוד ${data.ntfyStatus})${data.usedToken ? ' עם טוקן אישי' : ''}.</b><br>ערוץ: <code dir="ltr">${esc(data.topic || topic)}</code>`);
         } else {
           setPushDebugStatus(false, `❌ <b>Apps Script החזיר שגיאה:</b> ${esc(data.error || ('קוד ntfy ' + data.ntfyStatus))}<br><span dir="ltr" class="font-mono text-[11px]">${esc(data.ntfyBody || '')}</span>`);
         }
       } catch (e) {
-        setPushDebugStatus(false, `❌ <b>החיבור ל-Apps Script נחסם או נכשל:</b> ${esc(e.message)}<br>ודא שב-Apps Script ביצעת <b>פריסה ← ניהול פריסות ← עריכה ← גרסה חדשה</b> ושגישה מוגדרת ל-<b>כל אחד</b>.`);
+        setPushDebugStatus(false, `❌ <b>החיבור ל-Apps Script נכשל:</b> ${esc(e.message)}`);
       }
     };
 
     window.syncRemindersToAppsScript = async (showFeedback = false) => {
       const url = (state.kitchenSettings.appsScriptUrl || '').trim();
       const topic = cleanTopic(state.kitchenSettings.ntfyTopic);
+      const token = cleanToken(state.kitchenSettings.ntfyToken);
       if (!url || !topic) {
         if (showFeedback) showToast('נא להזין ערוץ ntfy וכתובת Apps Script.', 'alert', 4000);
         return false;
@@ -2896,6 +2952,7 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
           body: JSON.stringify({
             action: 'sync',
             ntfyTopic: topic,
+            ntfyToken: token,
             city,
             reminders: state.reminders.filter(r => r.enabled)
           })
@@ -2905,16 +2962,16 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
           if (showFeedback) showToast(`סונכרנו ${data.syncedCount ?? ''} תזכורות ל-Apps Script (${data.version || ''})! ☁️`);
           return true;
         }
-        if (showFeedback) showToast('הסנכרון ל-Apps Script נכשל — לחץ "בדיקה דרך Apps Script" לפרטים.', 'error', 4500);
+        if (showFeedback) showToast('הסנכרון נכשל — לחץ "בדיקה דרך Apps Script" לפרטים.', 'error', 4500);
         return false;
       } catch (e) {
-        if (showFeedback) showToast('שגיאת חיבור מול Apps Script — בדוק פריסה וגישה ל"כל אחד".', 'error', 4500);
+        if (showFeedback) showToast('שגיאת חיבור מול Apps Script.', 'error', 4500);
         return false;
       }
     };
 
     // =========================================================================
-    // 13. מסך ההגדרות המלא (רינדור, שמירה ואבחון PWA)
+    // 13. מסך ההגדרות המלא
     // =========================================================================
     function renderShabbatSettingsPreview() {
       const el = document.getElementById('settings-shabbat-preview');
@@ -2931,7 +2988,6 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
     }
 
     function renderSettingsTab() {
-      // חשבון וזהות
       const acc = document.getElementById('settings-account-card');
       if (acc && state.user) {
         acc.innerHTML = `
@@ -2956,7 +3012,6 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
           : 'py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-sm transition';
       }
 
-      // עיר וזמני שבת
       const citySel = document.getElementById('set-city');
       if (citySel) {
         citySel.innerHTML = Object.entries(CITIES).map(([k, c]) =>
@@ -2969,13 +3024,13 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
       if (mOff && document.activeElement !== mOff) mOff.value = state.kitchenSettings.manualOffsetMinutes ?? 0;
       renderShabbatSettingsPreview();
 
-      // Push
       const ntfyEl = document.getElementById('set-ntfy');
       if (ntfyEl && document.activeElement !== ntfyEl) ntfyEl.value = state.kitchenSettings.ntfyTopic || '';
+      const tokEl = document.getElementById('set-ntfy-token');
+      if (tokEl && document.activeElement !== tokEl) tokEl.value = state.kitchenSettings.ntfyToken || '';
       const gasEl = document.getElementById('set-gas');
       if (gasEl && document.activeElement !== gasEl) gasEl.value = state.kitchenSettings.appsScriptUrl || '';
 
-      // מזווה
       const pCount = document.getElementById('settings-pantry-count');
       if (pCount) pCount.textContent = `(${(state.kitchenSettings.pantryItems || []).length})`;
       const pChips = document.getElementById('settings-pantry-chips');
@@ -2987,7 +3042,6 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
           </span>`).join('');
       }
 
-      // סטטוס וגרסה
       const hasKeys = getOrderedGeminiKeys().length > 0;
       const gStat = document.getElementById('settings-gemini-status');
       if (gStat) gStat.innerHTML = `מפתחות Gemini API (מרשימת הקניות): <b>${hasKeys ? '✅ מחובר' : '❌ לא נמצאו'}</b>`;
@@ -3025,15 +3079,18 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
 
     window.savePushSettings = async () => {
       const topic = cleanTopic(document.getElementById('set-ntfy').value);
+      const token = cleanToken(document.getElementById('set-ntfy-token').value);
       const gasUrl = (document.getElementById('set-gas').value || '').trim();
       document.getElementById('set-ntfy').value = topic;
+      document.getElementById('set-ntfy-token').value = token;
 
       state.kitchenSettings.ntfyTopic = topic;
+      state.kitchenSettings.ntfyToken = token;
       state.kitchenSettings.appsScriptUrl = gasUrl;
 
       await setDoc(doc(db, 'kitchen_meta', 'settings'), state.kitchenSettings);
       const ok = await window.syncRemindersToAppsScript(false);
-      showToast(ok ? 'הגדרות Push נשמרו וסונכרנו בהצלחה! 🔔' : 'נשמר בענן (לחץ על כפתורי הבדיקה לאימות החיבור)', ok ? 'success' : 'info');
+      showToast(ok ? 'הגדרות Push נשמרו וסונכרנו בהצלחה! 🔔' : 'נשמר בענן (לחץ על בדיקה דרך Apps Script לאימות)', ok ? 'success' : 'info');
     };
 
     window.addPantryItem = async () => {
@@ -3052,51 +3109,6 @@ ${rawText ? `\nטקסט המתכון:\n${rawText}` : ''}`;
       state.kitchenSettings.pantryItems.splice(idx, 1);
       await setDoc(doc(db, 'kitchen_meta', 'settings'), state.kitchenSettings);
       renderSettingsTab();
-    };
-
-    // אבחון חי של כל תנאי ההתקנה של Chrome PWA
-    window.runPwaDiagnostics = async () => {
-      const box = document.getElementById('pwa-diag-box');
-      if (!box) return;
-      box.classList.remove('hidden');
-      box.innerHTML = 'בודק קבצי התקנה ב-GitHub Pages...';
-
-      const checks = [];
-      const isHttps = location.protocol === 'https:' || location.hostname === 'localhost';
-      checks.push(`${isHttps ? '✅' : '❌'} חיבור מאובטח (HTTPS)`);
-
-      const checkFile = async (path, label) => {
-        try {
-          const r = await fetch(path, { cache: 'no-store' });
-          return r.ok ? `✅ <b>${label}</b> נמצא ונטען` : `❌ <b>${label}</b> חסר (שגיאה ${r.status} — ודא ששם הקובץ ב-GitHub הוא בדיוק <code dir="ltr">${path.slice(2)}</code> בלי _2 או _3)`;
-        } catch (e) {
-          return `❌ <b>${label}</b> לא נגיש`;
-        }
-      };
-
-      checks.push(await checkFile('./manifest.json', 'manifest.json'));
-      checks.push(await checkFile('./sw.js', 'sw.js'));
-      checks.push(await checkFile('./icon-192.png', 'icon-192.png'));
-      checks.push(await checkFile('./icon-512.png', 'icon-512.png'));
-
-      let swStatus = '❌ Service Worker לא רשום';
-      if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg?.active) swStatus = '✅ Service Worker פעיל';
-        else if (reg) swStatus = '⏳ Service Worker נטען — רענן את הדף פעם אחת';
-      }
-      checks.push(swStatus);
-
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
-      if (isStandalone) {
-        checks.push('✅ האפליקציה כבר רצה במצב מותקן');
-      } else if (deferredInstallPrompt) {
-        checks.push('✅ דפדפן כרום מוכן להתקנה — לחץ על "התקן כאפליקציה" למעלה!');
-      } else {
-        checks.push('ℹ️ אם כל הקבצים למעלה ✅: סגור ופתח מחדש את הדף בכרום, ואז לחץ על 3 הנקודות למעלה ← <b>"הוספה למסך הבית" ← "התקנה"</b>.');
-      }
-
-      box.innerHTML = checks.map(c => `<div>${c}</div>`).join('');
     };
 
     // =========================================================================

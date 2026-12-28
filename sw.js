@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shabbat-kitchen-v1.3';
+const CACHE_NAME = 'shabbat-kitchen-v1.4';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -32,7 +32,9 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
+  if (event.notification.tag !== 'kitchen-timer-active') {
+    event.notification.close();
+  }
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       if (clients.length > 0) return clients[0].focus();
