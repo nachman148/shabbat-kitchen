@@ -95,15 +95,23 @@
     </div>
   </div>
 
-  <!-- שכבת טעינה לייבוא מתכון עם Gemini -->
-  <div id="ai-overlay" class="hidden fixed inset-0 z-[80] bg-slate-900/75 backdrop-blur-md flex items-center justify-center p-6">
-    <div class="bg-white w-full max-w-xs rounded-3xl p-6 shadow-2xl border border-teal-100 text-center space-y-4">
-      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-teal-100 to-purple-100 text-purple-700 flex items-center justify-center text-3xl animate-pulse">✨</div>
-      <div class="space-y-1">
-        <h3 class="text-base font-black text-slate-900">מסדר את המתכון...</h3>
-        <p id="ai-overlay-status" class="text-xs font-semibold text-teal-700">מפריד מצרכים, שלבים וזמני טיימר</p>
+  <!-- שכבת טעינה חיה לייבוא מתכון (שעון רץ + שלבים בזמן אמת + Timeout אוטומטי) -->
+  <div id="ai-overlay" class="hidden fixed inset-0 z-[80] bg-slate-900/75 backdrop-blur-md flex items-center justify-center p-5">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-teal-100 text-center space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-100 to-purple-100 text-purple-700 flex items-center justify-center text-2xl animate-pulse shrink-0">✨</div>
+          <div class="text-right">
+            <h3 class="text-sm font-black text-slate-900">מפענח את המתכון...</h3>
+            <p id="ai-overlay-status" class="text-[11px] font-semibold text-teal-700">מתחיל עיבוד...</p>
+          </div>
+        </div>
+        <div id="ai-overlay-elapsed" class="font-mono text-sm font-black bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-xl shrink-0" dir="ltr">00:00</div>
       </div>
-      <button type="button" onclick="cancelAiImport()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl">ביטול</button>
+
+      <div id="ai-overlay-steps" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 text-right space-y-1.5 text-xs max-h-44 overflow-y-auto"></div>
+
+      <button type="button" onclick="cancelAiImport()" class="w-full bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-bold text-xs py-2.5 rounded-xl transition">ביטול פענוח</button>
     </div>
   </div>
 
@@ -392,10 +400,20 @@
             <button onclick="openAddPresetTimerModal()" class="text-[11px] font-bold bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 px-2.5 py-1.5 rounded-xl">+ טיימר קבוע</button>
           </div>
           <div id="preset-timers-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-          <div class="pt-2 border-t border-slate-100 flex gap-2">
-            <input type="text" id="custom-timer-label" placeholder="שם (למשל: פשטידה)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-            <input type="number" id="custom-timer-mins" min="1" max="600" placeholder="דק'" class="w-16 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-center" dir="ltr">
-            <button onclick="startCustomTimer()" class="bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shrink-0">הפעל</button>
+          <div class="pt-2 border-t border-slate-100 space-y-2.5">
+            <div class="flex gap-2">
+              <input type="text" id="custom-timer-label" placeholder="שם (למשל: פשטידה)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+              <input type="number" id="custom-timer-mins" min="1" max="600" placeholder="דק'" class="w-16 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-center" dir="ltr">
+              <button onclick="startCustomTimer()" class="bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shrink-0">הפעל</button>
+            </div>
+
+            <label class="flex items-center justify-between gap-2.5 bg-gradient-to-l from-teal-50/80 to-purple-50/70 border border-teal-200/80 rounded-xl px-3 py-2.5 cursor-pointer">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-900">⏰ הפעל גם בשעון הפלאפון</div>
+                <div class="text-[10px] text-slate-600">פותח את שעון המעורר של הטלפון לצלצול חזק על כל המסך גם ברקע</div>
+              </div>
+              <input type="checkbox" id="chk-use-phone-clock" onchange="toggleUsePhoneClock(this.checked)" class="w-5 h-5 accent-teal-600 rounded shrink-0">
+            </label>
           </div>
         </div>
 
@@ -561,11 +579,12 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.2';
-    const PRIMARY_GEMINI_MODEL = 'gemini-3.5-flash';
-    const FALLBACK_GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
+    const APP_VERSION = 'v1.3';
+    const PRIMARY_GEMINI_MODEL = 'gemini-2.5-flash';
+    const FALLBACK_GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-flash-latest'];
     const NICKNAME_STORAGE = 'nr_shopping_nickname';
     const TIMERS_STORAGE = 'nr_kitchen_running_timers_v1';
+    const PHONE_CLOCK_STORAGE = 'nr_kitchen_use_phone_clock';
     const ACTIVE_TIMER_NOTIF_TAG = 'kitchen-timer-active';
 
     const RECIPE_CATEGORIES = [
@@ -655,6 +674,7 @@
       prevNonSettingsTab: 'prep',
       recipeCatFilter: 'הכל',
       recipeTagFilter: '',
+      usePhoneClock: localStorage.getItem(PHONE_CLOCK_STORAGE) !== 'false',
 
       recipes: [],
       prepItems: [],
@@ -690,6 +710,8 @@
 
     let unsubscribers = [];
     let timerWorker = null;
+    let aiElapsedInterval = null;
+    let aiStepList = [];
     let timerTickInterval = null;
     let sharedAudioCtx = null;
     let alarmLoopId = null;
@@ -2161,9 +2183,9 @@
       window.openModal('ייבוא מתכון חכם (AI / יוטיוב)', `
         <div class="space-y-3">
           <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-3 space-y-1.5">
-            <label class="block text-xs font-extrabold text-rose-800">🎬 קישור לסרטון יוטיוב (אופציונלי)</label>
+            <label class="block text-xs font-extrabold text-rose-800">🎬 קישור לסרטון יוטיוב (מהיר — לפי תמליל ותיאור)</label>
             <input type="url" id="ai-yt-url" dir="ltr" placeholder="https://youtu.be/... או קישור YouTube / Shorts" class="w-full bg-white border border-rose-200 rounded-xl px-3 py-2 text-xs font-mono">
-            <p class="text-[10px] text-rose-700/80">שולף אוטומטית את המתכון והתמונה מתוך הסרטון והתיאור שלו.</p>
+            <p class="text-[10px] text-rose-700/80">שולף את התמליל והתיאור של הסרטון ומפענח למתכון תוך שניות.</p>
           </div>
 
           <div>
@@ -2194,48 +2216,132 @@
       reader.readAsDataURL(file);
     };
 
-    window.cancelAiImport = () => { if (state.aiImportAbort) state.aiImportAbort.abort(); };
+    // בקר חיווי חי לפענוח (שעון רץ + לוג שלבים + עצירה נקייה)
+    function startAiProgressUi(initialStatus) {
+      aiStepList = [];
+      const overlay = document.getElementById('ai-overlay');
+      const statusEl = document.getElementById('ai-overlay-status');
+      const elapsedEl = document.getElementById('ai-overlay-elapsed');
+      const stepsEl = document.getElementById('ai-overlay-steps');
+      if (statusEl) statusEl.textContent = initialStatus || 'מתחיל...';
+      if (elapsedEl) elapsedEl.textContent = '00:00';
+      if (stepsEl) stepsEl.innerHTML = '';
+      overlay?.classList.remove('hidden');
 
-    async function fetchYoutubeMetadata(ytUrl, signal) {
+      const startedAt = Date.now();
+      if (aiElapsedInterval) clearInterval(aiElapsedInterval);
+      aiElapsedInterval = setInterval(() => {
+        const secs = Math.floor((Date.now() - startedAt) / 1000);
+        const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+        const ss = String(secs % 60).padStart(2, '0');
+        if (elapsedEl) elapsedEl.textContent = `${mm}:${ss}`;
+      }, 500);
+    }
+
+    function stopAiProgressUi() {
+      if (aiElapsedInterval) {
+        clearInterval(aiElapsedInterval);
+        aiElapsedInterval = null;
+      }
+      document.getElementById('ai-overlay')?.classList.add('hidden');
+    }
+
+    function pushAiStep(icon, text, tone = 'neutral') {
+      const statusEl = document.getElementById('ai-overlay-status');
+      const stepsEl = document.getElementById('ai-overlay-steps');
+      if (statusEl) statusEl.textContent = text;
+      aiStepList.push({ icon, text, tone });
+      if (!stepsEl) return;
+      const toneCls = {
+        ok: 'text-teal-800 font-bold',
+        warn: 'text-amber-700 font-bold',
+        err: 'text-rose-700 font-bold',
+        neutral: 'text-slate-700 font-medium'
+      };
+      stepsEl.innerHTML = aiStepList.map(s =>
+        `<div class="flex items-start gap-1.5 ${toneCls[s.tone] || toneCls.neutral}"><span class="shrink-0">${s.icon}</span><span>${esc(s.text)}</span></div>`
+      ).join('');
+      stepsEl.scrollTop = stepsEl.scrollHeight;
+    }
+
+    // fetch עם Timeout אוטומטי לכל שלב (שלא ייתקע לעולם, וגם מכבד ביטול ידני)
+    async function fetchWithStepTimeout(url, options, timeoutMs, masterSignal) {
+      const stepCtrl = new AbortController();
+      let timedOut = false;
+      const onMasterAbort = () => stepCtrl.abort();
+      if (masterSignal) {
+        if (masterSignal.aborted) stepCtrl.abort();
+        else masterSignal.addEventListener('abort', onMasterAbort, { once: true });
+      }
+      const timerId = setTimeout(() => {
+        timedOut = true;
+        stepCtrl.abort();
+      }, timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: stepCtrl.signal });
+      } catch (err) {
+        if (timedOut) {
+          const te = new Error(`תם הזמן המוקצב (${Math.round(timeoutMs / 1000)} שנ')`);
+          te.isTimeout = true;
+          throw te;
+        }
+        throw err;
+      } finally {
+        clearTimeout(timerId);
+        if (masterSignal) masterSignal.removeEventListener('abort', onMasterAbort);
+      }
+    }
+
+    window.cancelAiImport = () => {
+      if (state.aiImportAbort) state.aiImportAbort.abort();
+      stopAiProgressUi();
+    };
+
+    async function fetchYoutubeMetadata(ytUrl, masterSignal) {
       const idMatch = ytUrl.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
       if (!idMatch) return null;
       const vid = idMatch[1];
       const fallbackThumb = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
       const gasUrl = (state.kitchenSettings.appsScriptUrl || '').trim();
 
-      // ניסיון 1: שליפת כותרת ותיאור מלא דרך Apps Script (ללא חסימת CORS)
       if (gasUrl) {
         try {
-          const res = await fetch(gasUrl, {
+          const res = await fetchWithStepTimeout(gasUrl, {
             method: 'POST',
-            signal,
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             redirect: 'follow',
             body: JSON.stringify({ action: 'fetchYoutube', url: ytUrl })
-          });
+          }, 15000, masterSignal);
           const data = await res.json().catch(() => null);
           if (data?.ok) {
             return {
               title: data.title || '',
               author: data.author || '',
               description: data.description || '',
+              transcript: data.transcript || '',
+              transcriptLang: data.transcriptLang || '',
               thumbnail: data.thumbnail || fallbackThumb,
               url: ytUrl
             };
           }
-        } catch (e) { if (e.name === 'AbortError') throw e; }
+        } catch (e) {
+          if (masterSignal?.aborted) throw e;
+          pushAiStep('⚠️', 'שליפה מ-Apps Script התעכבה — עובר לגיבוי מהיר...', 'warn');
+        }
       }
 
-      // ניסיון 2: גיבוי דרך YouTube oEmbed
       try {
-        const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(ytUrl)}&format=json`, { signal });
+        const res = await fetchWithStepTimeout(
+          `https://www.youtube.com/oembed?url=${encodeURIComponent(ytUrl)}&format=json`,
+          {}, 8000, masterSignal
+        );
         if (res.ok) {
           const j = await res.json();
-          return { title: j.title || '', author: j.author_name || '', description: '', thumbnail: j.thumbnail_url || fallbackThumb, url: ytUrl };
+          return { title: j.title || '', author: j.author_name || '', description: '', transcript: '', transcriptLang: '', thumbnail: j.thumbnail_url || fallbackThumb, url: ytUrl };
         }
-      } catch (e) { if (e.name === 'AbortError') throw e; }
+      } catch (e) { if (masterSignal?.aborted) throw e; }
 
-      return { title: '', author: '', description: '', thumbnail: fallbackThumb, url: ytUrl };
+      return { title: '', author: '', description: '', transcript: '', transcriptLang: '', thumbnail: fallbackThumb, url: ytUrl };
     }
 
     window.runAiRecipeImport = async () => {
@@ -2247,30 +2353,41 @@
       const keys = getOrderedGeminiKeys();
       if (!keys.length) return showToast('לא נמצאו מפתחות Gemini API בענן', 'error', 4500);
 
-      const overlay = document.getElementById('ai-overlay');
-      const statusEl = document.getElementById('ai-overlay-status');
-      overlay.classList.remove('hidden');
       state.aiImportAbort = new AbortController();
+      const masterSignal = state.aiImportAbort.signal;
+      startAiProgressUi('מתחיל פענוח...');
 
       let ytInfo = null;
       try {
         if (ytUrl) {
-          statusEl.textContent = 'שולף פרטי סרטון ותיאור מיוטיוב...';
-          ytInfo = await fetchYoutubeMetadata(ytUrl, state.aiImportAbort.signal);
+          pushAiStep('⏳', 'שולף כותרת, תיאור ותמליל מיוטיוב...');
+          ytInfo = await fetchYoutubeMetadata(ytUrl, masterSignal);
           if (!ytInfo) {
-            overlay.classList.add('hidden');
+            stopAiProgressUi();
             return showToast('קישור היוטיוב אינו תקין', 'error');
           }
+          const tLen = (ytInfo.transcript || '').trim().length;
+          const dLen = (ytInfo.description || '').trim().length;
+          if (tLen > 0) {
+            pushAiStep('✓', `נמצא תמליל סרטון (${tLen.toLocaleString()} תווים)${dLen > 0 ? ' + תיאור' : ''}`, 'ok');
+          } else if (dLen >= 80) {
+            pushAiStep('✓', `נמצא תיאור מתכון (${dLen.toLocaleString()} תווים) — מפענח במהירות`, 'ok');
+          } else {
+            pushAiStep('⚠️', 'לא נמצא תמליל/תיאור מפורט — עובר לניתוח הווידאו עצמו (כ-20–40 שנ\')', 'warn');
+          }
+        } else if (state.aiImageDataUrl) {
+          pushAiStep('✓', 'נטענה תמונת מתכון לפענוח', 'ok');
+        } else {
+          pushAiStep('✓', `נקלט טקסט (${rawText.length.toLocaleString()} תווים)`, 'ok');
         }
 
+        const hasRichYoutubeText = ytInfo && ((ytInfo.transcript || '').trim().length >= 60 || (ytInfo.description || '').trim().length >= 80);
+        const needsVideoFallback = Boolean(ytInfo && !hasRichYoutubeText);
+
         const ytBlock = ytInfo
-          ? `
-פרטי סרטון יוטיוב:
-קישור: ${ytInfo.url}
-כותרת: ${ytInfo.title}
-יוצר: ${ytInfo.author}
-תיאור הסרטון:
-${ytInfo.description || '(אין תיאור טקסט — חלץ או בנה מתכון מדויק לפי כותרת הסרטון והסרטון עצמו אם זמין)'}`
+          ? `\nפרטי סרטון יוטיוב:\nקישור: ${ytInfo.url}\nכותרת: ${ytInfo.title}\nיוצר: ${ytInfo.author}` +
+            (ytInfo.description ? `\nתיאור הסרטון:\n${ytInfo.description.slice(0, 5000)}` : '') +
+            (ytInfo.transcript ? `\nתמליל הסרטון (מדובר):\n${ytInfo.transcript.slice(0, 12000)}` : '')
           : '';
 
         const prompt = `אתה עוזר מטבח חכם. הפוך את המתכון הבא ל-JSON תקני בלבד בעברית במבנה:
@@ -2278,11 +2395,11 @@ ${ytInfo.description || '(אין תיאור טקסט — חלץ או בנה מת
 כללים:
 1. אם בשלב מופיע זמן אפייה/בישול/התפחה בדקות, שים את המספר ב-timerMinutes (אחרת 0).
 2. הפרד נקי בין שם המצרך לכמות.
+3. התעלם מפרסומות, לייקים והירשמות לערוץ בתמליל — חלץ רק מצרכים ושלבי הכנה מדויקים.
 ${ytBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
 
         const parts = [{ text: prompt }];
-        // עבור יוטיוב ללא תיאור טקסטואלי, נצרף גם את קישור הסרטון כ-fileData ל-Gemini (תומך בפענוח סרטוני יוטיוב ישירות!)
-        if (ytInfo && !ytInfo.description) {
+        if (needsVideoFallback) {
           parts.push({ fileData: { fileUri: ytInfo.url, mimeType: 'video/mp4' } });
         }
         if (state.aiImageDataUrl) {
@@ -2290,29 +2407,41 @@ ${ytBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
           if (m) parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
         }
 
+        const timeoutMs = needsVideoFallback ? 45000 : 18000;
         const models = [PRIMARY_GEMINI_MODEL, ...FALLBACK_GEMINI_MODELS];
-        let parsed = null, lastErr = null;
+        let parsed = null, lastErr = null, attempt = 0;
 
         outer: for (const modelName of models) {
           for (const kObj of keys) {
-            statusEl.textContent = `מפענח מתכון עם ${modelName}...`;
+            attempt++;
+            pushAiStep('⏳', `מפענח עם ${modelName} (מפתח ${kObj.label}, ניסיון ${attempt})...`);
             try {
-              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(kObj.key)}`, {
-                method: 'POST', signal: state.aiImportAbort.signal,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.15 } })
-              });
+              const res = await fetchWithStepTimeout(
+                `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(kObj.key)}`,
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.15 } })
+                },
+                timeoutMs,
+                masterSignal
+              );
               if (!res.ok) {
                 const errJ = await res.json().catch(() => ({}));
                 lastErr = new Error(errJ?.error?.message || `HTTP ${res.status}`);
-                // אם fileData ליוטיוב לא נתמך במודל מסוים, נסה שוב בלי fileData (על בסיס כותרת/תיאור)
                 if (parts.some(p => p.fileData) && res.status === 400) {
+                  pushAiStep('⚠️', 'הווידאו לא נתמך ישירות — מנסה לפי כותרת/תיאור...', 'warn');
                   const textOnlyParts = parts.filter(p => !p.fileData);
-                  const retryRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(kObj.key)}`, {
-                    method: 'POST', signal: state.aiImportAbort.signal,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contents: [{ role: 'user', parts: textOnlyParts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } })
-                  });
+                  const retryRes = await fetchWithStepTimeout(
+                    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(kObj.key)}`,
+                    {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ contents: [{ role: 'user', parts: textOnlyParts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } })
+                    },
+                    18000,
+                    masterSignal
+                  );
                   if (retryRes.ok) {
                     const rj = await retryRes.json();
                     const rt = rj?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
@@ -2320,18 +2449,29 @@ ${ytBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
                     break outer;
                   }
                 }
+                pushAiStep('⚠️', `הניסיון נכשל (${res.status}) — עובר לגיבוי...`, 'warn');
                 if (res.status === 404) break;
                 continue;
               }
               const json = await res.json();
               const text = json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
               parsed = JSON.parse(text.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim());
+              pushAiStep('✓', 'המתכון פוענח בהצלחה!', 'ok');
               break outer;
-            } catch (e) { if (e.name === 'AbortError') throw e; lastErr = e; }
+            } catch (e) {
+              if (masterSignal.aborted) throw e;
+              lastErr = e;
+              if (e.isTimeout) {
+                pushAiStep('⚠️', `לוקח יותר מהרגיל (${Math.round(timeoutMs / 1000)} שנ') — עובר לגיבוי...`, 'warn');
+              } else {
+                pushAiStep('⚠️', `שגיאה זמנית — מנסה גיבוי...`, 'warn');
+              }
+            }
           }
         }
+
         if (!parsed) throw lastErr || new Error('הפענוח נכשל');
-        overlay.classList.add('hidden');
+        stopAiProgressUi();
         const notesWithYt = [parsed.notes || '', ytInfo && !(parsed.notes || '').includes('youtu') ? `מקור יוטיוב: ${ytInfo.url}` : ''].filter(Boolean).join('\n');
         window.openRecipeFormModal(null, {
           title: parsed.title || ytInfo?.title || '',
@@ -2345,9 +2485,13 @@ ${ytBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
         });
         showToast('המתכון פוענח! עברו עליו ולחצו "שמור מתכון".', 'success', 4000);
       } catch (err) {
-        overlay.classList.add('hidden');
-        if (err.name !== 'AbortError') showToast(`שגיאה בפענוח: ${err.message}`, 'error', 4500);
-      } finally { state.aiImportAbort = null; }
+        stopAiProgressUi();
+        if (!masterSignal.aborted) {
+          showToast(`שגיאה בפענוח: ${err.message}`, 'error', 5000);
+        }
+      } finally {
+        state.aiImportAbort = null;
+      }
     };
 
     // =========================================================================
@@ -2506,6 +2650,47 @@ ${ytBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
     }
 
+    window.toggleUsePhoneClock = (checked) => {
+      state.usePhoneClock = Boolean(checked);
+      localStorage.setItem(PHONE_CLOCK_STORAGE, String(state.usePhoneClock));
+      showToast(state.usePhoneClock ? 'טיימרים ייפתחו גם בשעון הפלאפון ⏰' : 'טיימרים יפעלו רק בתוך האפליקציה ו-ntfy', 'info');
+    };
+
+    // פתיחת טיימר בשעון המובנה של אנדרואיד עם fallback בטוח (ללא קריסה של הדף אם כרום חוסם)
+    window.launchPhoneClockTimer = (label, seconds) => {
+      const secs = Math.max(1, Math.round(Number(seconds) || 60));
+      const msg = encodeURIComponent(String(label || 'טיימר מטבח'));
+      const fallbackUrl = encodeURIComponent(location.origin + location.pathname + location.search + '#clock-blocked');
+      const intentUri =
+        `intent:#Intent;action=android.intent.action.SET_TIMER;` +
+        `i.android.intent.extra.alarm.LENGTH=${secs};` +
+        `S.android.intent.extra.alarm.MESSAGE=${msg};` +
+        `B.android.intent.extra.alarm.SKIP_UI=false;` +
+        `S.browser_fallback_url=${fallbackUrl};end`;
+      const a = document.createElement('a');
+      a.href = intentUri;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 300);
+    };
+
+    function handleClockBlockedHash() {
+      if (location.hash === '#clock-blocked') {
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+        showToast('הדפדפן חסם פתיחה אוטומטית של שעון הטלפון — הטיימר פועל באפליקציה + התראת ntfy דחופה!', 'info', 4800);
+      }
+    }
+    window.addEventListener('hashchange', handleClockBlockedHash);
+    handleClockBlockedHash();
+
+    window.openRunningTimerInClock = (id) => {
+      const t = state.runningTimers.find(x => x.id === id);
+      if (!t) return;
+      const remMs = t.paused ? t.remainingMs : Math.max(1000, t.endAt - Date.now());
+      window.launchPhoneClockTimer(t.label, Math.ceil(remMs / 1000));
+    };
+
     window.startTimer = async (label, minutes) => {
       const mins = Number(minutes);
       if (!(mins > 0)) return showToast('נא להזין זמן בדקות', 'error');
@@ -2520,6 +2705,9 @@ ${ytBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       updateActiveTimerNotification(true);
       scheduleTimerBackgroundNtfy(finalLabel, endAt);
       showToast(`⏱️ הופעל טיימר: ${finalLabel} (${mins} דק')`, 'info');
+      if (state.usePhoneClock && /Android/i.test(navigator.userAgent || '')) {
+        setTimeout(() => window.launchPhoneClockTimer(finalLabel, Math.round(mins * 60)), 120);
+      }
     };
 
     window.startPresetTimer = (id) => { const pt = (state.kitchenSettings.presetTimers || []).find(t => t.id === id); if (pt) window.startTimer(pt.label, pt.minutes); };
@@ -2572,7 +2760,7 @@ ${ytBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       const now = Date.now();
       list.innerHTML = state.runningTimers.map(t => {
         const rem = t.paused ? t.remainingMs : Math.max(0, t.endAt - now);
-        return `<div class="flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 ${t.finished ? 'bg-rose-600 animate-pulse' : 'bg-white/15'}"><div class="flex items-center gap-2 min-w-0"><span class="font-mono font-black text-sm shrink-0" dir="ltr">${t.finished ? '00:00' : formatCountdown(rem)}</span><span class="text-xs font-bold truncate">${esc(t.label)}</span></div><div class="flex items-center gap-1 shrink-0">${!t.finished ? `<button onclick="pauseResumeTimer('${t.id}')" class="bg-white/20 text-[11px] font-bold px-2 py-1 rounded-lg">${t.paused ? '▶' : '⏸'}</button>` : ''}<button onclick="addMinuteTimer('${t.id}')" class="bg-white/20 text-[11px] font-bold px-2 py-1 rounded-lg">+1ד'</button><button onclick="dismissTimer('${t.id}')" class="bg-white/20 text-[11px] font-bold px-2 py-1 rounded-lg">✕</button></div></div>`;
+        return `<div class="flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 ${t.finished ? 'bg-rose-600 animate-pulse' : 'bg-white/15'}"><div class="flex items-center gap-2 min-w-0"><span class="font-mono font-black text-sm shrink-0" dir="ltr">${t.finished ? '00:00' : formatCountdown(rem)}</span><span class="text-xs font-bold truncate">${esc(t.label)}</span></div><div class="flex items-center gap-1 shrink-0">${!t.finished ? `<button onclick="openRunningTimerInClock('${t.id}')" title="פתח בשעון הפלאפון" class="bg-white/20 hover:bg-white/30 text-[11px] font-bold px-2 py-1 rounded-lg">⏰</button><button onclick="pauseResumeTimer('${t.id}')" class="bg-white/20 text-[11px] font-bold px-2 py-1 rounded-lg">${t.paused ? '▶' : '⏸'}</button>` : ''}<button onclick="addMinuteTimer('${t.id}')" class="bg-white/20 text-[11px] font-bold px-2 py-1 rounded-lg">+1ד'</button><button onclick="dismissTimer('${t.id}')" class="bg-white/20 text-[11px] font-bold px-2 py-1 rounded-lg">✕</button></div></div>`;
       }).join('');
     }
 
@@ -2602,6 +2790,8 @@ ${ytBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
     }
 
     function renderTimersTab() {
+      const clkChk = document.getElementById('chk-use-phone-clock');
+      if (clkChk) clkChk.checked = state.usePhoneClock;
       const grid = document.getElementById('preset-timers-grid'), presets = state.kitchenSettings.presetTimers || [];
       grid.innerHTML = presets.length
         ? presets.map(pt => `<div class="flex items-stretch bg-gradient-to-l from-teal-50/80 to-purple-50/60 border border-teal-200/80 rounded-2xl overflow-hidden shadow-xs"><button type="button" onclick="startPresetTimer('${pt.id}')" class="flex-1 text-right px-3.5 py-3 hover:bg-teal-100/50 transition min-w-0"><div class="text-xs font-extrabold text-slate-900 truncate">${esc(pt.label)}</div><div class="text-base font-black text-teal-700 mt-0.5">${pt.minutes} דק'</div></button><button type="button" onclick="deletePresetTimer('${pt.id}', event)" aria-label="מחק טיימר" class="w-12 shrink-0 border-r border-teal-200/70 bg-white/80 hover:bg-rose-50 text-rose-500 flex items-center justify-center text-lg font-bold transition">🗑️</button></div>`).join('')
