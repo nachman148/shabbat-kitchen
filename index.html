@@ -2278,9 +2278,7 @@ ${ytInfo.description || '(אין תיאור טקסט — חלץ או בנה מת
 כללים:
 1. אם בשלב מופיע זמן אפייה/בישול/התפחה בדקות, שים את המספר ב-timerMinutes (אחרת 0).
 2. הפרד נקי בין שם המצרך לכמות.
-${ytBlock}${rawText ? '
-טקסט המתכון:
-' + rawText : ''}`;
+${ytBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
 
         const parts = [{ text: prompt }];
         // עבור יוטיוב ללא תיאור טקסטואלי, נצרף גם את קישור הסרטון כ-fileData ל-Gemini (תומך בפענוח סרטוני יוטיוב ישירות!)
@@ -2334,8 +2332,7 @@ ${ytBlock}${rawText ? '
         }
         if (!parsed) throw lastErr || new Error('הפענוח נכשל');
         overlay.classList.add('hidden');
-        const notesWithYt = [parsed.notes || '', ytInfo && !(parsed.notes || '').includes('youtu') ? `מקור יוטיוב: ${ytInfo.url}` : ''].filter(Boolean).join('
-');
+        const notesWithYt = [parsed.notes || '', ytInfo && !(parsed.notes || '').includes('youtu') ? `מקור יוטיוב: ${ytInfo.url}` : ''].filter(Boolean).join('\n');
         window.openRecipeFormModal(null, {
           title: parsed.title || ytInfo?.title || '',
           category: RECIPE_CATEGORIES.includes(parsed.category) ? parsed.category : 'כללי',
