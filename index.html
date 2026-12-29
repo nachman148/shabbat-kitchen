@@ -301,7 +301,7 @@
 
         <!-- אזור 1: רשימת הכנות המטבח לפי קטגוריות -->
         <div id="prep-dishes-pane" class="space-y-2.5">
-          <div class="flex gap-2">
+          <div id="prep-top-actions" class="hidden gap-2">
             <button onclick="openAddPrepModal()" class="flex-1 bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 active:scale-[0.98] text-white font-extrabold text-xs py-2.5 px-3.5 rounded-xl shadow-sm transition">+ הוסף מנה</button>
             <button id="btn-send-all-shopping" onclick="openSmartShoppingModal('all')" class="hidden bg-white hover:bg-teal-50 active:scale-[0.98] border border-teal-200 text-teal-800 font-extrabold text-xs py-2.5 px-3.5 rounded-xl shadow-xs transition items-center justify-center gap-1.5 shrink-0">
               <span>🛒</span>
@@ -433,7 +433,7 @@
           <div class="flex items-start justify-between gap-2">
             <div>
               <h2 class="text-sm font-extrabold text-slate-900">💡 תזכורות רנדומליות — דברים שרוצים להכין</h2>
-              <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">מגריל מתכון אקראי מהקטגוריה פעם ב-5–10 ימים בשעה אקראית (09:00–21:30, לא מחמישי 19:00 עד מוצ"ש 21:00).</p>
+              <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">מגריל מתכון אקראי פעם ב-5–10 ימים כהודעה שקטה בווילון (09:00–21:30, לא מחמישי 19:00 עד מוצ"ש 21:00). לחיצה פותחת ישירות את המתכון.</p>
             </div>
             <button id="btn-wishlist-toggle" onclick="toggleWishlistReminders()" class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-teal-600 text-white transition">פעיל</button>
           </div>
@@ -602,9 +602,9 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, arrayUnion
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.4';
-    const PRIMARY_GEMINI_MODEL = 'gemini-2.5-flash';
-    const FALLBACK_GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-flash-latest'];
+    const APP_VERSION = 'v1.5';
+    const PRIMARY_GEMINI_MODEL = 'gemini-flash-latest';
+    const FALLBACK_GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
     const NICKNAME_STORAGE = 'nr_shopping_nickname';
     const TIMERS_STORAGE = 'nr_kitchen_running_timers_v1';
     const PHONE_CLOCK_STORAGE = 'nr_kitchen_use_phone_clock';
@@ -733,7 +733,8 @@
       aiImportAbort: null,
       aiImageDataUrl: null,
       recipeFormImageUrl: '',
-      smartShopDraft: null
+      smartShopDraft: null,
+      pendingOpenRecipeId: new URLSearchParams(location.search).get('recipe') || ''
     };
 
     let unsubscribers = [];
@@ -1187,6 +1188,20 @@
       unsubscribers.push(onSnapshot(collection(db, 'kitchen_recipes'), (snap) => {
         state.recipes = snap.docs.map(d => ({ id: d.id, ...d.data() }))
           .sort((a, b) => (a.title || '').localeCompare(b.title || '', 'he'));
+        if (state.pendingOpenRecipeId) {
+          const targetId = state.pendingOpenRecipeId;
+          if (state.recipes.some(r => r.id === targetId)) {
+            state.pendingOpenRecipeId = '';
+            try {
+              const cleanUrl = new URL(location.href);
+              cleanUrl.searchParams.delete('recipe');
+              history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+            } catch (e) {}
+            window.switchTab('recipes');
+            setTimeout(() => window.openRecipeModal(targetId), 120);
+            return;
+          }
+        }
         if (state.activeTab === 'recipes' || state.activeTab === 'prep' || state.activeTab === 'timers') renderCurrentTab();
       }, onPermErr('kitchen_recipes')));
 
@@ -1762,6 +1777,13 @@
         gBadge.classList.add('hidden');
       }
 
+      // סרגל פעולות עליון מופיע רק כשיש מנות ברשימה (כדי לא ליצור כפילות עם המצב הריק)
+      const topActions = document.getElementById('prep-top-actions');
+      if (topActions) {
+        topActions.classList.toggle('hidden', totalDishes === 0);
+        topActions.classList.toggle('flex', totalDishes > 0);
+      }
+
       // הצגת כפתור "שלח הכל לקניות" רק כשיש בפועל מנות פתוחות המקושרות למתכון
       const hasOpenRecipeDishes = state.prepItems.some(p => !p.isDone && p.recipeId && state.recipes.some(r => r.id === p.recipeId));
       const sendAllBtn = document.getElementById('btn-send-all-shopping');
@@ -1780,7 +1802,8 @@
             <div class="text-4xl">🍲</div>
             <div class="font-extrabold text-slate-800 text-sm">רשימת ההכנות לשבת ריקה</div>
             <p class="text-xs text-slate-500">הוסיפו מנות מהמתכונים שלכם, או סמנו אורחים בלשונית "אירוח".</p>
-            <div class="flex justify-center pt-1">
+            <div class="flex justify-center gap-2 pt-1">
+              <button onclick="openAddPrepModal()" class="bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition">+ הוסף מנה</button>
               <button onclick="switchTab('recipes')" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold px-4 py-2.5 rounded-xl transition">📖 עבור לספר המתכונים</button>
             </div>
           </div>`;
@@ -2646,66 +2669,198 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
           if (m) parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
         }
 
+        const sleepWithAbort = (ms) => new Promise((resolve, reject) => {
+          if (masterSignal.aborted) return reject(new DOMException('Aborted', 'AbortError'));
+          const t = setTimeout(resolve, ms);
+          masterSignal.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('Aborted', 'AbortError')); }, { once: true });
+        });
+
+        const parseIsoDurationHe = (raw) => {
+          const s = String(raw || '').trim();
+          const m = s.match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/i);
+          if (!m) return s;
+          const h = parseInt(m[1] || '0', 10), mins = parseInt(m[2] || '0', 10);
+          if (h && mins) return `${h === 1 ? 'שעה' : h + ' שע\''} ו-${mins} דק'`;
+          if (h) return h === 1 ? 'שעה' : `${h} שעות`;
+          return mins ? `${mins} דק'` : '';
+        };
+
+        const parseIngredientLine = (line) => {
+          const clean = String(line || '').replace(/\s+/g, ' ').trim();
+          const units = '(?:כוסות|כוס|כפות|כף|כפיות|כפית|גרם|ג\'|ק"ג|קילו|מ"ל|ליטר|חבילות|חבילה|שקיות|שקית|גביעים|גביע|יחידות|יח\'|שיניים|שיני|פרוסות|קמצוץ|מיכלים|מיכל)';
+          const re = new RegExp(`^([\\d¼½¾⅓⅔.,\\/\\-–]+)\\s*(${units})?\\s+(?:של\\s+)?(.+)$`);
+          const m = clean.match(re);
+          if (m) return { amount: (m[1] || '').trim(), unit: (m[2] || '').trim(), name: (m[3] || '').trim() };
+          return { amount: '', unit: '', name: clean };
+        };
+
+        const detectStepTimerMinutes = (text) => {
+          const s = String(text || '');
+          const mMin = s.match(/(\d+)\s*(?:[-–]\s*\d+\s*)?(?:דקות|דק')/);
+          if (mMin) return Math.min(480, parseInt(mMin[1], 10) || 0);
+          if (/חצי שעה/.test(s)) return 30;
+          if (/שעה וחצי/.test(s)) return 90;
+          const mHr = s.match(/(\d+)\s*שעות/);
+          if (mHr) return Math.min(480, (parseInt(mHr[1], 10) || 0) * 60);
+          return 0;
+        };
+
+        const guessCategoryHe = (titleStr) => {
+          const t = String(titleStr || '');
+          if (/סלט|מטבוחה|טחינה|חציל|חומוס|פסטו/.test(t)) return 'סלטים';
+          if (/דג|סלמון|מושט|לברק|דניס|אמנון/.test(t)) return 'דגים';
+          if (/מרק/.test(t)) return 'מרקים';
+          if (/חלה|חלות|לחם|לחמני|פוקאצ|פיצה|בורקס|בצק|מאפה|רוגעלך/.test(t)) return 'חלות ומאפים';
+          if (/עוגה|עוגת|עוגיות|בראוניז|רולדה|קינוח|מוס|שוקולד|קרמל|טארט|פאי/.test(t)) return 'עוגות וקינוחים';
+          if (/עוף|בשר|פרגיות|שניצל|קציצות|אורז|תפוחי אדמה|קוגל|כבד|חמין|צלי/.test(t)) return 'עיקריות ותוספות';
+          return 'כללי';
+        };
+
+        const buildDirectRecipeFromWebSchema = (wInfo) => {
+          const sr = wInfo?.structuredRecipe;
+          if (!sr) return null;
+          const title = sr.name || wInfo.title || 'מתכון מהאתר';
+          const ingredients = (sr.ingredients || []).map(parseIngredientLine).filter(x => x.name);
+          const steps = (sr.steps || []).map(txt => ({ text: txt, timerMinutes: detectStepTimerMinutes(txt) })).filter(x => x.text);
+          if (!ingredients.length && !steps.length) return null;
+          return {
+            title,
+            category: guessCategoryHe(title),
+            tags: [],
+            prepTime: parseIsoDurationHe(sr.prepTime),
+            notes: [sr.description || '', wInfo.url ? `מקור: ${wInfo.url}` : ''].filter(Boolean).join('\n'),
+            imageUrl: state.aiImageDataUrl || wInfo.image || sr.image || '',
+            ingredients,
+            steps
+          };
+        };
+
+        const discoverExtraGeminiModels = async (apiKey, alreadyTried) => {
+          try {
+            const res = await fetchWithStepTimeout(
+              `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+              {}, 8000, masterSignal
+            );
+            if (!res.ok) return [];
+            const data = await res.json();
+            return (data.models || [])
+              .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+              .map(m => String(m.name || '').replace(/^models\//, ''))
+              .filter(name => /gemini/i.test(name) && /flash/i.test(name) && !/tts|image|audio|embedding|live|robotics|computer/i.test(name))
+              .filter(name => !alreadyTried.has(name))
+              .slice(0, 3);
+          } catch (e) {
+            return [];
+          }
+        };
+
         const timeoutMs = needsVideoFallback ? 45000 : 18000;
-        const models = [PRIMARY_GEMINI_MODEL, ...FALLBACK_GEMINI_MODELS];
+        const modelsQueue = [PRIMARY_GEMINI_MODEL, ...FALLBACK_GEMINI_MODELS];
+        const triedModels = new Set();
+        let discoveryDone = false;
         let parsed = null, lastErr = null, attempt = 0;
 
-        outer: for (const modelName of models) {
-          for (const kObj of keys) {
-            attempt++;
-            pushAiStep('⏳', `מפענח עם ${modelName} (מפתח ${kObj.label}, ניסיון ${attempt})...`);
-            try {
-              const res = await fetchWithStepTimeout(
-                `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(kObj.key)}`,
-                {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.15 } })
-                },
-                timeoutMs,
-                masterSignal
-              );
-              if (!res.ok) {
-                const errJ = await res.json().catch(() => ({}));
-                lastErr = new Error(errJ?.error?.message || `HTTP ${res.status}`);
-                if (parts.some(p => p.fileData) && res.status === 400) {
-                  pushAiStep('⚠️', 'הווידאו לא נתמך ישירות — מנסה לפי כותרת/תיאור...', 'warn');
-                  const textOnlyParts = parts.filter(p => !p.fileData);
-                  const retryRes = await fetchWithStepTimeout(
+        const runModelPass = async (modelList) => {
+          for (const modelName of modelList) {
+            triedModels.add(modelName);
+            for (const kObj of keys) {
+              // עד ניסיון חוזר אחד קצר במקרה של עומס רגעי (503 / 429)
+              for (let retry = 0; retry < 2; retry++) {
+                attempt++;
+                pushAiStep('⏳', retry === 0
+                  ? `מפענח עם ${modelName} (מפתח ${kObj.label}, ניסיון ${attempt})...`
+                  : `עומס רגעי — מנסה שוב ${modelName} (ניסיון ${attempt})...`
+                );
+                try {
+                  const res = await fetchWithStepTimeout(
                     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(kObj.key)}`,
                     {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ contents: [{ role: 'user', parts: textOnlyParts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } })
+                      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.15 } })
                     },
-                    18000,
+                    timeoutMs,
                     masterSignal
                   );
-                  if (retryRes.ok) {
-                    const rj = await retryRes.json();
-                    const rt = rj?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-                    parsed = JSON.parse(rt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim());
-                    break outer;
+                  if (!res.ok) {
+                    const errJ = await res.json().catch(() => ({}));
+                    const errMsg = errJ?.error?.message || `HTTP ${res.status}`;
+                    lastErr = new Error(errMsg);
+
+                    if (parts.some(p => p.fileData) && res.status === 400) {
+                      pushAiStep('⚠️', 'הווידאו לא נתמך ישירות — מנסה לפי כותרת/תיאור...', 'warn');
+                      const textOnlyParts = parts.filter(p => !p.fileData);
+                      const retryRes = await fetchWithStepTimeout(
+                        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(kObj.key)}`,
+                        {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ contents: [{ role: 'user', parts: textOnlyParts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } })
+                        },
+                        18000,
+                        masterSignal
+                      );
+                      if (retryRes.ok) {
+                        const rj = await retryRes.json();
+                        const rt = rj?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+                        parsed = JSON.parse(rt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim());
+                        return true;
+                      }
+                    }
+
+                    const isBusy = res.status === 503 || res.status === 429 || /high demand|overloaded|unavailable/i.test(errMsg);
+                    if (isBusy && retry === 0) {
+                      pushAiStep('⚠️', `עומס רגעי בשרתי Gemini (${res.status}) — ממתין 2.5 שנ' ומנסה שוב...`, 'warn');
+                      await sleepWithAbort(2500);
+                      continue;
+                    }
+
+                    pushAiStep('⚠️', `הניסיון נכשל (${res.status}) — עובר לגיבוי...`, 'warn');
+                    if (res.status === 404) return false; // דלג על מודל לא קיים גם לשאר המפתחות
+                    break;
                   }
+                  const json = await res.json();
+                  const text = json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+                  parsed = JSON.parse(text.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim());
+                  pushAiStep('✓', 'המתכון פוענח בהצלחה!', 'ok');
+                  return true;
+                } catch (e) {
+                  if (masterSignal.aborted) throw e;
+                  lastErr = e;
+                  if (e.isTimeout) {
+                    pushAiStep('⚠️', `לוקח יותר מהרגיל (${Math.round(timeoutMs / 1000)} שנ') — עובר לגיבוי...`, 'warn');
+                  } else {
+                    pushAiStep('⚠️', `שגיאה זמנית — מנסה גיבוי...`, 'warn');
+                  }
+                  break;
                 }
-                pushAiStep('⚠️', `הניסיון נכשל (${res.status}) — עובר לגיבוי...`, 'warn');
-                if (res.status === 404) break;
-                continue;
-              }
-              const json = await res.json();
-              const text = json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-              parsed = JSON.parse(text.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim());
-              pushAiStep('✓', 'המתכון פוענח בהצלחה!', 'ok');
-              break outer;
-            } catch (e) {
-              if (masterSignal.aborted) throw e;
-              lastErr = e;
-              if (e.isTimeout) {
-                pushAiStep('⚠️', `לוקח יותר מהרגיל (${Math.round(timeoutMs / 1000)} שנ') — עובר לגיבוי...`, 'warn');
-              } else {
-                pushAiStep('⚠️', `שגיאה זמנית — מנסה גיבוי...`, 'warn');
               }
             }
+          }
+          return false;
+        };
+
+        await runModelPass(modelsQueue);
+
+        // אם המודלים הקבועים לא זמינים/עמוסים — נבדוק אוטומטית אילו מודלים זמינים כרגע ב-API
+        if (!parsed && !discoveryDone && keys[0]?.key) {
+          discoveryDone = true;
+          pushAiStep('⏳', 'מחפש מודל Gemini חלופי זמין...');
+          const extra = await discoverExtraGeminiModels(keys[0].key, triedModels);
+          if (extra.length) {
+            await runModelPass(extra);
+          }
+        }
+
+        // גיבוי ישיר לבלוגים ואתרי מתכונים: אם Gemini בעומס, נמלא את הטופס ישירות מהמתכון המובנה באתר!
+        if (!parsed && webInfo?.structuredRecipe) {
+          const directPrefill = buildDirectRecipeFromWebSchema(webInfo);
+          if (directPrefill) {
+            pushAiStep('✓', 'נטען ישירות מהמתכון המובנה באתר (בלי להמתין ל-AI)!', 'ok');
+            stopAiProgressUi();
+            window.openRecipeFormModal(null, directPrefill);
+            showToast('שרתי ה-AI בעומס רגעי — המתכון נשלף ישירות מהאתר! עברו עליו ולחצו שמור.', 'info', 5000);
+            return;
           }
         }
 
@@ -3147,6 +3302,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
             ntfyTopicRuti: topicRuti,
             ntfyToken: token,
             city: getActiveCityPayload(),
+            appUrl: location.origin + location.pathname,
             reminders: state.reminders.filter(r => r.enabled),
             wishlistEnabled: state.kitchenSettings.wishlistRemindersEnabled !== false,
             wishlistRecipient: state.kitchenSettings.wishlistRecipient || 'both',
