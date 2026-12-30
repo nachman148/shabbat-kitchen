@@ -76,7 +76,7 @@
       <div class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-teal-500 via-cyan-600 to-purple-600 text-white flex items-center justify-center text-3xl shadow-lg animate-pulse">🍲</div>
       <div class="space-y-1">
         <div class="text-lg font-black text-slate-900">המטבח שלנו לשבת</div>
-        <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען גרסה v2.1...</div>
+        <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען גרסה v2.2...</div>
       </div>
       <div id="boot-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-3 text-xs text-right break-words"></div>
       <button id="boot-reset-btn" type="button" onclick="window.__hardResetAppCache()" class="hidden w-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold py-2.5 px-4 rounded-xl shadow-sm transition">🔄 רענן ונקה מטמון</button>
@@ -363,24 +363,12 @@
 
         <!-- אזור 1: רשימת הכנות המטבח לפי קטגוריות -->
         <div id="prep-dishes-pane" class="space-y-2.5">
-          <div id="prep-top-actions" class="hidden flex-col gap-2">
-            <div class="flex flex-wrap gap-2">
-              <button onclick="openAddPrepModal()" class="flex-1 min-w-[120px] bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 active:scale-[0.98] text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm transition">+ הוסף מנה</button>
-              <button id="btn-send-all-shopping" onclick="openSmartShoppingModal('all')" class="hidden bg-white hover:bg-teal-50 active:scale-[0.98] border border-teal-200 text-teal-800 font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-xs transition items-center justify-center gap-1.5 shrink-0">
-                <span>🛒</span>
-                <span>שלח הכל לקניות</span>
-              </button>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="addRegularShabbatMenu()" class="bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-extrabold text-xs py-2 px-2.5 rounded-xl shadow-xs transition flex items-center justify-center gap-1">
-                <span>🏠</span>
-                <span id="prep-toolbar-reg-label">הכנס שבת בבית</span>
-              </button>
-              <button onclick="openEditRegularShabbatModal()" class="bg-amber-50 hover:bg-amber-100 active:scale-[0.98] border border-amber-300 text-amber-900 font-bold text-xs py-2 px-2.5 rounded-xl transition flex items-center justify-center gap-1">
-                <span>✏️</span>
-                <span>עריכת שבת בבית</span>
-              </button>
-            </div>
+          <div id="prep-top-actions" class="hidden flex-wrap gap-2">
+            <button onclick="openAddPrepModal()" class="flex-1 min-w-[120px] bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 active:scale-[0.98] text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm transition">+ הוסף מנה</button>
+            <button id="btn-send-all-shopping" onclick="openSmartShoppingModal('all')" class="hidden bg-white hover:bg-teal-50 active:scale-[0.98] border border-teal-200 text-teal-800 font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-xs transition items-center justify-center gap-1.5 shrink-0">
+              <span>🛒</span>
+              <span>שלח הכל לקניות</span>
+            </button>
           </div>
           <div id="prep-list-container" class="space-y-2.5"></div>
         </div>
@@ -697,7 +685,7 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, arrayUnion
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v2.1';
+    const APP_VERSION = 'v2.2';
 
     const RECIPE_UNITS = [
       'גרם', 'ק"ג', 'מ"ל', 'ליטר', 'יחידה',
@@ -706,7 +694,6 @@
       'קמצוץ', 'לפי הטעם', ''
     ];
 
-    const DEFAULT_REGULAR_SHABBAT_MENU = [];
     const PRIMARY_GEMINI_MODEL = 'gemini-flash-latest';
     const FALLBACK_GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
     const NICKNAME_STORAGE = 'nr_shopping_nickname';
@@ -833,7 +820,6 @@
         manualOffsetMinutes: 0,
         wishlistRemindersEnabled: true,
         wishlistRecipient: 'both',
-        regularShabbatMenu: [...DEFAULT_REGULAR_SHABBAT_MENU],
         ingredientMappings: {}
       },
 
@@ -1844,7 +1830,6 @@
             manualOffsetMinutes: Number(d.manualOffsetMinutes) || 0,
             wishlistRemindersEnabled: d.wishlistRemindersEnabled !== false,
             wishlistRecipient: ['both', 'nachman', 'ruti'].includes(d.wishlistRecipient) ? d.wishlistRecipient : 'both',
-            regularShabbatMenu: Array.isArray(d.regularShabbatMenu) ? d.regularShabbatMenu : [],
             ingredientMappings: (d.ingredientMappings && typeof d.ingredientMappings === 'object') ? d.ingredientMappings : {}
           };
         }
@@ -3097,12 +3082,6 @@
         gBadge.classList.add('hidden');
       }
 
-      const regCount = getValidRegularShabbatMenu().length;
-      const topRegLabel = document.getElementById('prep-toolbar-reg-label');
-      if (topRegLabel) {
-        topRegLabel.textContent = regCount ? `הכנס שבת בבית (${regCount})` : 'הכנס שבת בבית (ריק)';
-      }
-
       // סרגל פעולות עליון מופיע רק כשיש מנות ברשימה (כדי לא ליצור כפילות עם המצב הריק)
       const topActions = document.getElementById('prep-top-actions');
       if (topActions) {
@@ -3126,23 +3105,11 @@
           <div class="bg-white rounded-2xl p-6 text-center border border-slate-200/80 shadow-sm space-y-3">
             <div class="text-4xl">🍲</div>
             <div class="font-extrabold text-slate-800 text-sm">רשימת ההכנות לשבת ריקה</div>
-            <p class="text-xs text-slate-500">הוסיפו מנות מהמתכונים, הכניסו את תפריט "שבת בבית" או סמנו אורחים.</p>
+            <p class="text-xs text-slate-500">הוסיפו מנות מהמתכונים או הדליקו כרטיס אורח בלשונית "אירוח" (כולל כרטיס לשבת לבד בבית).</p>
             <div class="flex justify-center gap-2 pt-1 flex-wrap">
               <button onclick="openAddPrepModal()" class="bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition">+ הוסף מנה</button>
-              <button onclick="switchTab('recipes')" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold px-4 py-2.5 rounded-xl transition">📖 עבור לספר המתכונים</button>
-            </div>
-            <div class="pt-3 border-t border-slate-100 space-y-2">
-              <div class="text-[11px] font-bold text-amber-900">🏠 תפריט קבוע — שבת בבית</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button onclick="addRegularShabbatMenu()" class="bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white text-xs font-extrabold px-3 py-2.5 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
-                  <span>🏠</span>
-                  <span>הכנס לרשימת ההכנות (${regCount ? `${regCount} מתכונים` : 'ריק'})</span>
-                </button>
-                <button onclick="openEditRegularShabbatModal()" class="bg-amber-50 hover:bg-amber-100 active:scale-[0.98] border border-amber-300 text-amber-900 text-xs font-extrabold px-3 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
-                  <span>✏️</span>
-                  <span>עריכת תפריט שבת בבית</span>
-                </button>
-              </div>
+              <button onclick="switchTab('recipes')" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold px-4 py-2.5 rounded-xl transition">📖 מתכונים</button>
+              <button onclick="switchTab('guests')" class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold px-4 py-2.5 rounded-xl transition">👨‍👩‍👧‍👦 אירוח</button>
             </div>
           </div>`;
         return;
@@ -3233,239 +3200,6 @@
       await updateDoc(doc(db, 'kitchen_shabbat_prep', prepId), { multiplier: cleanMult, updatedAt: Date.now() });
       window.closeModal();
       showToast(`הכמות עודכנה ל-×${formatScaledNum(cleanMult)} (המקור לא השתנה)`, 'success');
-    };
-
-    function getValidRegularShabbatMenu() {
-      const raw = Array.isArray(state.kitchenSettings.regularShabbatMenu) ? state.kitchenSettings.regularShabbatMenu : [];
-      const seen = new Set();
-      const out = [];
-      raw.forEach((dish, idx) => {
-        if (!dish || !dish.recipeId) return;
-        const rec = state.recipes.find(r => r.id === dish.recipeId);
-        if (!rec || seen.has(rec.id)) return;
-        seen.add(rec.id);
-        out.push({
-          id: dish.id || `reg_${idx + 1}`,
-          recipeId: rec.id,
-          title: rec.title,
-          category: rec.category || 'כללי',
-          multiplier: Number(dish.multiplier) > 0 ? Math.round(Number(dish.multiplier) * 100) / 100 : 1,
-          recipe: rec
-        });
-      });
-      return out;
-    }
-
-    function isRecipeInRegularMenu(recipeId) {
-      if (!recipeId) return false;
-      return getValidRegularShabbatMenu().some(x => x.recipeId === recipeId);
-    }
-
-    window.toggleRecipeInRegularMenu = async (recipeId, event) => {
-      if (event) event.stopPropagation();
-      const rec = state.recipes.find(r => r.id === recipeId);
-      if (!rec) return;
-      const current = getValidRegularShabbatMenu().map(({ id, recipeId: rId, title, category, multiplier }) => ({
-        id, recipeId: rId, title, category, multiplier
-      }));
-      const existsIdx = current.findIndex(x => x.recipeId === recipeId);
-      let added = false;
-      if (existsIdx >= 0) {
-        current.splice(existsIdx, 1);
-      } else {
-        current.push({
-          id: uid('reg'),
-          recipeId: rec.id,
-          title: rec.title,
-          category: rec.category || 'כללי',
-          multiplier: 1
-        });
-        added = true;
-      }
-      state.kitchenSettings.regularShabbatMenu = current;
-      await setDoc(doc(db, 'kitchen_meta', 'settings'), { regularShabbatMenu: current }, { merge: true });
-
-      // עדכון מיידי של הכפתור אם המתכון פתוח כרגע במודאל
-      const modalBtn = document.getElementById('btn-rm-regular-toggle');
-      if (modalBtn && modalBtn.dataset.recipeId === recipeId) {
-        modalBtn.className = added
-          ? 'w-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-extrabold py-2 rounded-xl transition'
-          : 'w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold py-2 rounded-xl transition';
-        modalBtn.textContent = added ? '🏠 בתפריט "שבת בבית" ✓ (לחץ להסרה)' : '🏠 הוסף לתפריט "שבת בבית"';
-      }
-      renderCurrentTab();
-      showToast(added ? `"${rec.title}" נוסף לתפריט שבת בבית 🏠` : `"${rec.title}" הוסר מתפריט שבת בבית`, added ? 'success' : 'info');
-    };
-
-    window.addRegularShabbatMenu = async () => {
-      const menu = getValidRegularShabbatMenu();
-      if (!menu.length) {
-        showToast('תפריט "שבת בבית" ריק — לחץ על "✏️ עריכת תפריט שבת בבית" או על 🏠 ליד מתכונים כדי לבחור מתכונים', 'info', 4000);
-        return;
-      }
-
-      const batch = writeBatch(db);
-      const now = Date.now();
-      let addedCount = 0;
-      const addedWithRecipes = [];
-
-      menu.forEach(entry => {
-        const rec = entry.recipe;
-        if (!rec) return;
-        const alreadyInPrep = state.prepItems.find(p => p.recipeId === rec.id);
-        if (alreadyInPrep) return;
-
-        const id = uid('prep');
-        const mult = Number(entry.multiplier) > 0 ? Number(entry.multiplier) : 1;
-        batch.set(doc(db, 'kitchen_shabbat_prep', id), {
-          id,
-          title: rec.title,
-          category: rec.category || 'כללי',
-          recipeId: rec.id,
-          multiplier: mult,
-          note: '',
-          isDone: false,
-          isManual: true,
-          guestIds: [],
-          guestNames: [],
-          createdAt: now,
-          updatedAt: now
-        });
-        addedCount++;
-        addedWithRecipes.push({ recipe: rec, prepId: id });
-      });
-
-      if (!addedCount) return showToast('כל מתכוני "שבת בבית" כבר נמצאים בהכנות לשבת!', 'info');
-      await batch.commit();
-
-      let followUpCount = 0;
-      for (const pair of addedWithRecipes) {
-        followUpCount += await activateRecipeFollowUps(pair.recipe, pair.prepId);
-      }
-      showToast(`נוספו ${addedCount} מתכונים לשבת רגילה בבית 🏠${followUpCount ? ` (+${followUpCount} פעולות המשך ותזכורות)` : ''}`, 'success', 4000);
-    };
-
-    function renderRegularMenuRow(entry) {
-      const rec = entry.recipe || state.recipes.find(r => r.id === entry.recipeId);
-      if (!rec) return '';
-      const catIcon = getCategoryIcon(rec.category || 'כללי');
-      const ingCount = (rec.ingredients || []).length;
-      const mult = Number(entry.multiplier) > 0 ? Number(entry.multiplier) : 1;
-      return `
-        <div class="reg-menu-row bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 flex items-center gap-2" data-recipe-id="${esc(rec.id)}">
-          <div class="flex-1 min-w-0 text-right">
-            <div class="text-xs font-extrabold text-slate-900 truncate">${catIcon} ${esc(rec.title)}</div>
-            <div class="text-[10px] text-slate-500">${esc(rec.category || 'כללי')} · ${ingCount} מצרכים</div>
-          </div>
-          <label class="flex items-center gap-1 shrink-0 text-[11px] font-bold text-slate-600">
-            <span dir="ltr">×</span>
-            <input type="number" step="0.1" min="0.1" max="20" value="${formatScaledNum(mult)}" title="מכפיל" dir="ltr" class="reg-mult w-14 bg-white border border-amber-300 rounded-lg px-1.5 py-1 text-xs font-black text-center text-amber-900">
-          </label>
-          <button type="button" onclick="removeRecipeFromRegularMenuEditor('${esc(rec.id)}')" title="הסר" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold shrink-0">✕</button>
-        </div>`;
-    }
-
-    function getSelectedRegularMenuIdsFromModal() {
-      return new Set([...document.querySelectorAll('#reg-menu-list .reg-menu-row')].map(el => el.dataset.recipeId).filter(Boolean));
-    }
-
-    window.filterRegularMenuRecipePicker = () => {
-      const picker = document.getElementById('reg-recipe-picker');
-      const countBadge = document.getElementById('reg-selected-count');
-      const emptyNote = document.getElementById('reg-empty-note');
-      if (!picker) return;
-      const selectedIds = getSelectedRegularMenuIdsFromModal();
-      if (countBadge) countBadge.textContent = `${selectedIds.size} נבחרו`;
-      if (emptyNote) emptyNote.classList.toggle('hidden', selectedIds.size > 0);
-
-      const q = (document.getElementById('reg-recipe-search')?.value || '').trim().toLowerCase();
-      const candidates = state.recipes.filter(r => {
-        if (selectedIds.has(r.id)) return false;
-        if (!q) return true;
-        return (r.title || '').toLowerCase().includes(q)
-          || (r.category || '').toLowerCase().includes(q)
-          || (r.tags || []).some(t => t.toLowerCase().includes(q.replace(/^#/, '')));
-      });
-
-      if (!candidates.length) {
-        picker.innerHTML = `<div class="text-center text-xs text-slate-400 py-3">${state.recipes.length ? (q ? 'לא נמצאו מתכונים תואמים לחיפוש' : 'כל המתכונים שלך כבר ברשימה!') : 'עדיין אין מתכונים בספר המתכונים'}</div>`;
-        return;
-      }
-
-      picker.innerHTML = candidates.map(r => {
-        const catIcon = getCategoryIcon(r.category || 'כללי');
-        return `
-          <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-2.5 py-2">
-            <div class="min-w-0 flex-1 text-right">
-              <div class="text-xs font-bold text-slate-800 truncate">${catIcon} ${esc(r.title)}</div>
-              <div class="text-[10px] text-slate-500">${esc(r.category || 'כללי')} · ${(r.ingredients || []).length} מצרכים</div>
-            </div>
-            <button type="button" onclick="addRecipeToRegularMenuEditor('${esc(r.id)}')" class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0 transition">+ הוסף</button>
-          </div>`;
-      }).join('');
-    };
-
-    window.addRecipeToRegularMenuEditor = (recipeId) => {
-      const rec = state.recipes.find(r => r.id === recipeId);
-      if (!rec) return;
-      if (getSelectedRegularMenuIdsFromModal().has(rec.id)) return;
-      document.getElementById('reg-menu-list')?.insertAdjacentHTML('beforeend', renderRegularMenuRow({ recipeId: rec.id, recipe: rec, multiplier: 1 }));
-      window.filterRegularMenuRecipePicker();
-    };
-
-    window.removeRecipeFromRegularMenuEditor = (recipeId) => {
-      const row = document.querySelector(`#reg-menu-list .reg-menu-row[data-recipe-id="${CSS.escape(recipeId)}"]`);
-      if (row) row.remove();
-      window.filterRegularMenuRecipePicker();
-    };
-
-    window.openEditRegularShabbatModal = () => {
-      const menu = getValidRegularShabbatMenu();
-      window.openModal('🏠 עריכת תפריט "שבת בבית"', `
-        <div class="space-y-3">
-          <p class="text-xs text-slate-600">בחר מתכונים קיימים מתוך ספר המתכונים שלך. בלחיצה על <b>"🏠 שבת רגילה בבית"</b> הם יתווספו עם מכפיל, מצרכים לקניות ופעולות המשך. (אפשר גם לסמן 🏠 ישירות מכל מתכון)</p>
-
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-amber-900">המתכונים בתפריט הקבוע</span>
-              <span id="reg-selected-count" class="text-[11px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">${menu.length} נבחרו</span>
-            </div>
-            <div id="reg-empty-note" class="${menu.length ? 'hidden' : ''} text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl p-3">עדיין לא נבחרו מתכונים — חפש למטה והוסף בקליק</div>
-            <div id="reg-menu-list" class="space-y-1.5">${menu.map(renderRegularMenuRow).join('')}</div>
-          </div>
-
-          <div class="space-y-2 pt-2 border-t border-slate-200">
-            <label class="block text-xs font-extrabold text-slate-700">הוסף מתכון מהספר שלך:</label>
-            <input type="text" id="reg-recipe-search" oninput="filterRegularMenuRecipePicker()" placeholder="🔍 חפש לפי שם מתכון, קטגוריה או תגית..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-            <div id="reg-recipe-picker" class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5"></div>
-          </div>
-
-          <button onclick="saveRegularShabbatMenu()" class="w-full bg-gradient-to-r from-teal-600 to-purple-600 text-white font-extrabold text-sm py-3 rounded-xl shadow-md">💾 שמור תפריט קבוע</button>
-        </div>
-      `);
-      window.filterRegularMenuRecipePicker();
-    };
-
-    window.saveRegularShabbatMenu = async () => {
-      const rows = [...document.querySelectorAll('#reg-menu-list .reg-menu-row')].map((row, idx) => {
-        const recipeId = row.dataset.recipeId || '';
-        const rec = state.recipes.find(r => r.id === recipeId);
-        if (!rec) return null;
-        const multVal = parseFloat(String(row.querySelector('.reg-mult')?.value || '1').replace(',', '.'));
-        return {
-          id: `reg_${idx + 1}`,
-          recipeId: rec.id,
-          title: rec.title,
-          category: rec.category || 'כללי',
-          multiplier: multVal > 0 ? Math.round(multVal * 100) / 100 : 1
-        };
-      }).filter(Boolean);
-
-      state.kitchenSettings.regularShabbatMenu = rows;
-      await setDoc(doc(db, 'kitchen_meta', 'settings'), { regularShabbatMenu: rows }, { merge: true });
-      window.closeModal();
-      renderCurrentTab();
-      showToast(`תפריט "שבת רגילה בבית" נשמר (${rows.length} מתכונים) 🏠`, 'success');
     };
 
     function findLinkedUnboughtShoppingItems(prepItem) {
@@ -3802,7 +3536,6 @@
       container.innerHTML = list.map(r => {
         const ingCount = (r.ingredients || []).length;
         const inPrep = state.prepItems.some(p => p.recipeId === r.id);
-        const inRegular = isRecipeInRegularMenu(r.id);
         const hasFollowUps = Array.isArray(r.followUpActions) && r.followUpActions.length > 0;
         const catIcon = getCategoryIcon(r.category || 'כללי');
         const tagHtml = (r.tags || []).slice(0, 3).map(t => `<button type="button" data-tag="${esc(t)}" onclick="navigateToRecipeTag(this.dataset.tag, event)" class="text-[10px] font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200/60 px-1.5 py-0.5 rounded transition cursor-pointer">#${esc(t)}</button>`).join('');
@@ -3826,12 +3559,9 @@
                 ${inPrep ? `<span class="text-teal-700 font-bold">✓ בהכנות השבת</span>` : ''}
               </div>
             </div>
-            <div class="flex flex-col gap-1 shrink-0 w-[68px]">
-              <div class="flex gap-1">
-                <button onclick="addRecipeToPrep('${r.id}')" title="הוסף להכנות לשבת" class="w-8 h-8 rounded-xl ${inPrep ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 hover:bg-purple-100 text-slate-700'} flex items-center justify-center text-sm font-bold">🕯️</button>
-                <button onclick="openSmartShoppingModal('${r.id}')" title="שלח לקניות" class="w-8 h-8 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center text-sm font-bold">🛒</button>
-              </div>
-              <button type="button" onclick="toggleRecipeInRegularMenu('${r.id}', event)" title="${inRegular ? 'הסר מתפריט שבת בבית' : 'הוסף לתפריט שבת בבית'}" class="w-full h-7 rounded-xl border text-[11px] font-extrabold flex items-center justify-center gap-0.5 transition ${inRegular ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-amber-50/70 hover:bg-amber-100 border-amber-200 text-amber-800'}">🏠${inRegular ? ' ✓' : ''}</button>
+            <div class="flex flex-col gap-1 shrink-0">
+              <button onclick="addRecipeToPrep('${r.id}')" title="הוסף להכנות לשבת" class="w-9 h-9 rounded-xl ${inPrep ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 hover:bg-purple-100 text-slate-700'} flex items-center justify-center text-sm font-bold">🕯️</button>
+              <button onclick="openSmartShoppingModal('${r.id}')" title="שלח לקניות" class="w-9 h-9 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center text-sm font-bold">🛒</button>
             </div>
           </div>`;
       }).join('');
@@ -3993,7 +3723,6 @@
       const mult = Number(initialMultiplier) > 0 ? Math.round(Number(initialMultiplier) * 100) / 100 : 1;
       state.recipeViewModal = { recipeId: r.id, multiplier: mult, showGrams: true };
       const canConvert = recipeHasConvertibleUnits(r);
-      const inRegular = isRecipeInRegularMenu(r.id);
 
       const tagsHtml = (r.tags || []).map(t => `<button type="button" data-tag="${esc(t)}" onclick="navigateToRecipeTag(this.dataset.tag, event)" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold px-2 py-0.5 rounded-full cursor-pointer transition">#${esc(t)}</button>`).join('');
       const ingsHtml = renderRecipeIngredientsListHtml(r.ingredients || [], mult, true);
@@ -4033,7 +3762,6 @@
             <button onclick="sendCurrentRecipeModalToShopping()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm">🛒 שלח לקניות</button>
             <button onclick="addCurrentRecipeModalToPrep()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm">🕯️ הוסף להכנות לשבת</button>
           </div>
-          <button type="button" id="btn-rm-regular-toggle" data-recipe-id="${esc(r.id)}" onclick="toggleRecipeInRegularMenu('${esc(r.id)}', event)" class="${inRegular ? 'w-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-extrabold py-2 rounded-xl transition' : 'w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold py-2 rounded-xl transition'}">${inRegular ? '🏠 בתפריט "שבת בבית" ✓ (לחץ להסרה)' : '🏠 הוסף לתפריט "שבת בבית"'}</button>
           ${followUpsHtml}
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -4399,8 +4127,8 @@
       const SIMPLE_QTY_ING_RE = /^(?:[-•*▪▫●◦✓✔]\s*)?[\d¼½¾⅓⅔⅛⅜⅝⅞.,\/\-–]+\s+[^\d.)\]]/;
       const NUMBERED_STEP_RE = /^(?:\d+\s*[.)]\s+|שלב\s*\d+\s*[:.\-–]?\s*)/;
 
-      const COOKING_VERB_RE = /(?:מחממים|לחמם|חממו|נחמם|מערבבים|לערבב|ערבבו|נערבב|אופים|לאפות|אפו|נאפה|מבשלים|לבשל|בשלו|נבשל|מטגנים|לטגן|טגנו|נטגן|מקציפים|להקציף|הקציפו|נקציף|חותכים|לחתוך|חתכו|נחתוך|קוצצים|לקצוץ|קצצו|נקצוץ|פורסים|לפרוס|פרסו|נפרוס|מרדדים|לרדד|רדדו|נרדד|יוצקים|לצקת|צקו|ניצוק|מוזגים|למזוג|מזגו|נמזוג|ממיסים|להמיס|המיסו|נמיס|מכניסים|להכניס|הכניסו|נכניס|מוסיפים|להוסיף|הוסיפו|נוסיף|מניחים|להניח|הניחו|נניח|שופכים|לשפוך|שפכו|נשפוך|שמים|לשים|שימו|נשים|ללוש|לושו|נלוש|מתפיחים|להתפיח|התפיחו|נתפיח|מגישים|להגיש|הגישו|נגיש|מצננים|לצנן|צננו|נצנן|מקררים|לקרר|קררו|נקרר|מקפיאים|להקפיא|הקפיאו|נקפיא|טורפים|לטרוף|טרפו|נטרוף|מורחים|למרוח|מרחו|נמרח|מפזרים|לפזר|פזרו|נפזר|מברישים|להבריש|הברישו|נבריש|סוחטים|לסחוט|סחטו|נסחוט|מגרדים|לגרד|גרדו|נגרד|מעבירים|להעביר|העבירו|נעביר|מרפדים|לרפד|רפדו|נרפד|משמנים|לשמן|שמנו|נשמן|מהדקים|להדק|הדקו|נהדק|מקפלים|לקפל|קפלו|נקפל|טוחנים|לטחון|טחנו|נטחון|מועכים|למעוך|מעכו|נמעך|צורבים|לצרוב|צרבו|נצרוב|צולים|לצלות|צלו|נצלה|מאדים|לאדות|אדו|נאדה|מכסים|לכסות|כסו|נכסה|מורידים|להוריד|הורידו|נוריד|מוציאים|להוציא|הוציאו|נוציא|ממלאים|למלא|מלאו|נמלא|מגלגלים|לגלגל|גלגלו|נגלגל|קורצים|לקרוץ|קרצו|נקרוץ|מכדררים|לכדרר|כדררו|נכדרר|מסדרים|לסדר|סדרו|נסדר|משרים|להשרות|השרו|נשרה|שוטפים|לשטוף|שטפו|נשטוף|מסננים|לסנן|סננו|נסנן|מתבלים|לתבל|תבלו|נתבל|מדליקים|להדליק|הדליקו|נדליק|מביאים לרתיחה|להביא לרתיחה|מנמיכים|להנמיך)/;
-      const STEP_CUE_RE = /(?:מעלות|לתנור|בתנור|בקערה|בסיר|במחבת|במיקסר|בתבנית|על אש|עד להזהבה|עד ש|להשחמה|למשך\s+\d|במשך\s+\d|מכל צד|במקרר|במקפיא)/;
+      const COOKING_VERB_RE = /(?:מחממים|מחמם|לחמם|חממו|חמם|נחמם|מערבבים|מערבב|לערבב|ערבבו|ערבב|נערבב|אופים|אופה|לאפות|אפו|נאפה|מבשלים|מבשל|לבשל|בשלו|בשל|נבשל|מטגנים|מטגן|לטגן|טגנו|טגן|נטגן|מקציפים|מקציף|להקציף|הקציפו|נקציף|חותכים|חותך|לחתוך|חתכו|נחתוך|קוצצים|קוצץ|לקצוץ|קצצו|נקצוץ|פורסים|פורס|לפרוס|פרסו|נפרוס|מרדדים|מרדד|לרדד|רדדו|נרדד|יוצקים|יוצק|לצקת|צקו|ניצוק|מוזגים|מוזג|למזוג|מזגו|נמזוג|ממיסים|ממיס|להמיס|המיסו|נמיס|מכניסים|מכניס|להכניס|הכניסו|הכנס|נכניס|מוסיפים|מוסיף|להוסיף|הוסיפו|הוסף|נוסיף|מניחים|מניח|להניח|הניחו|נניח|שופכים|שופך|לשפוך|שפכו|נשפוך|שמים|לשים|שימו|נשים|ללוש|לושו|נלוש|מתפיחים|להתפיח|התפיחו|נתפיח|מגישים|להגיש|הגישו|נגיש|מצננים|לצנן|צננו|נצנן|מקררים|לקרר|קררו|נקרר|מקפיאים|להקפיא|הקפיאו|נקפיא|טורפים|טורף|לטרוף|טרפו|נטרוף|מורחים|מורח|למרוח|מרחו|נמרח|מפזרים|מפזר|לפזר|פזרו|נפזר|מברישים|להבריש|הברישו|נבריש|סוחטים|לסחוט|סחטו|נסחוט|מגרדים|לגרד|גרדו|נגרד|מעבירים|מעביר|להעביר|העבירו|נעביר|מרפדים|לרפד|רפדו|נרפד|משמנים|לשמן|שמנו|נשמן|מהדקים|להדק|הדקו|נהדק|מקפלים|לקפל|קפלו|נקפל|טוחנים|טוחן|לטחון|טחנו|נטחון|מועכים|למעוך|מעכו|נמעך|צורבים|לצרוב|צרבו|נצרוב|צולים|לצלות|צלו|נצלה|מאדים|לאדות|אדו|נאדה|מכסים|לכסות|כסו|נכסה|מורידים|להוריד|הורידו|נוריד|מוציאים|להוציא|הוציאו|נוציא|ממלאים|למלא|מלאו|נמלא|מגלגלים|לגלגל|גלגלו|נגלגל|קורצים|לקרוץ|קרצו|נקרוץ|מכדררים|לכדרר|כדררו|נכדרר|מסדרים|מסדר|לסדר|סדרו|נסדר|משרים|להשרות|השרו|נשרה|שוטפים|לשטוף|שטפו|נשטוף|מסננים|לסנן|סננו|נסנן|מתבלים|לתבל|תבלו|נתבל|מדליקים|להדליק|הדליקו|נדליק|טובלים|טובל|לטבול|טבלו|נטבול|מכינים|מכין|להכין|הכינו|נכין|מרתיחים|להרתיח|הרתיחו|נרתיח|מפרידים|להפריד|הפרידו|נפריד|מפוררים|לפורר|פוררו|נפורר|בוחשים|לבחוש|בחשו|נבחוש|קולפים|לקלף|קלפו|נקלף|מנקים|לנקות|נקו|ננקה|מייבשים|לייבש|ייבשו|נייבש|מחלקים|לחלק|חלקו|נחלק|יוצרים|ליצור|צרו|ניצור|משטחים|לשטח|שטחו|ממתינים|להמתין|מחכים|לחכות|לוקחים|לקחת|שוברים|לשבור|מצפים|לצפות|מקשטים|לקשט|זורים|לזרות|בוזקים|לבזוק|מרככים|לרכך|מביאים לרתיחה|להביא לרתיחה|מנמיכים|להנמיך)/;
+      const STEP_CUE_RE = /(?:מעלות|לתנור|בתנור|בקערה|בסיר|במחבת|במיקסר|בתבנית|על אש|עד להזהבה|עד ש|להשחמה|למשך\s+\d|במשך\s+\d|מכל צד|במקרר|במקפיא|לאחר מכן|אחרי ש|לבסוף|תוך כדי)/;
 
       const looksLikePureIngredient = (s) => {
         const d = stripDecor(s);
@@ -4417,10 +4145,10 @@
         if (looksLikePureIngredient(d)) return false;
         if (NUMBERED_STEP_RE.test(d)) return true;
         if (COOKING_VERB_RE.test(d)) return true;
-        if (STEP_CUE_RE.test(d) && d.length >= 18) return true;
+        if (STEP_CUE_RE.test(d) && d.length >= 12) return true;
         if (/[.!?]\s+\S/.test(d) && d.length >= 25) return true;
         if (d.length >= 44 && !UNITS_START_RE.test(d)) return true;
-        if (afterBlank && d.length >= 28 && d.split(/\s+/).length >= 5 && !UNITS_START_RE.test(d) && !SIMPLE_QTY_ING_RE.test(d)) return true;
+        if (afterBlank && d.length >= 24 && d.split(/\s+/).length >= 4 && !UNITS_START_RE.test(d) && !SIMPLE_QTY_ING_RE.test(d)) return true;
         return false;
       };
 
@@ -4564,6 +4292,95 @@
       };
     }
 
+    async function parseFreeTextRecipeWithAi(rawText) {
+      const keys = getOrderedGeminiKeys();
+      if (!keys.length) return null;
+      const existingTags = getAvailableTags();
+      const allowedUnitsStr = RECIPE_UNITS.filter(Boolean).join(' | ');
+      const prompt = `אתה עוזר מטבח ישראלי מומחה. פענח את טקסט המתכון החופשי הבא והחזר JSON תקין בלבד (ללא Markdown וללא טקסט מסביב).
+כללים מחייבים:
+1. הפרדה מוחלטת בין "ingredients" (מצרכים בלבד!) לבין "steps" (הוראות הכנה בלבד!). לעולם אל תכניס הוראות הכנה לתוך מצרכים.
+2. זהה אוטומטית שם מתכון (title), קטגוריה מדויקת מתוך: ${RECIPE_CATEGORIES.join(' | ')}.
+3. הצע 2-4 תגיות (tags) ללא #. העדף תגיות קיימות מהרשימה: ${existingTags.slice(0, 60).join(', ') || 'חלבי, בשרי, פרווה, מהיר'}.
+4. אם יש שכבות/חלקים (כמו "לבצק:", "לקצפת:", "לרוטב:"), שייך כל מצרך וכל שלב לשדה "section" המתאים (אחרת "").
+5. יחידת מידה (unit) אך ורק מהרשימה הסגורה: ${allowedUnitsStr} (או "" אם אין). המר כוסות (240 מ"ל)/כפות/כפיות לגרמים כשמתאים.
+6. זהה בכל שלב הכנה זמן טיימר בדקות (timerMinutes — מספר שלם, 0 אם אין).
+
+פורמט JSON נדרש:
+{"title":"","category":"","tags":[],"prepTime":"","notes":"","ingredients":[{"name":"","amount":"","unit":"","section":""}],"steps":[{"text":"","timerMinutes":0,"section":""}]}
+
+טקסט המתכון:
+${rawText.slice(0, 8000)}`;
+
+      const modelsToTry = [PRIMARY_GEMINI_MODEL, ...FALLBACK_GEMINI_MODELS.slice(0, 2)];
+      for (const modelName of modelsToTry) {
+        for (const kObj of keys) {
+          const ctrl = new AbortController();
+          const tmr = setTimeout(() => ctrl.abort(), 9000);
+          try {
+            const res = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(kObj.key)}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: ctrl.signal,
+                body: JSON.stringify({
+                  contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                  generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+                })
+              }
+            );
+            clearTimeout(tmr);
+            if (!res.ok) {
+              if (res.status === 404) break;
+              continue;
+            }
+            const json = await res.json();
+            const txt = json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+            const parsed = JSON.parse(txt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim());
+            const ings = Array.isArray(parsed.ingredients)
+              ? parsed.ingredients
+                  .filter(x => x && String(x.name || '').trim())
+                  .map(ing => {
+                    const c = convertIngredientToGrams({
+                      name: String(ing.name || '').trim(),
+                      amount: String(ing.amount ?? '').trim(),
+                      unit: normalizeToStandardUnit(ing.unit || '')
+                    });
+                    const sec = String(ing.section || '').trim();
+                    return { name: c.name, amount: c.amount, unit: normalizeToStandardUnit(c.unit), ...(sec ? { section: sec } : {}) };
+                  })
+              : [];
+            const steps = Array.isArray(parsed.steps)
+              ? parsed.steps
+                  .filter(x => x && String(x.text || '').trim())
+                  .map(st => {
+                    const text = String(st.text || '').trim();
+                    const tm = Math.max(0, parseInt(st.timerMinutes, 10) || detectLocalStepTimerMinutes(text));
+                    const sec = String(st.section || '').trim();
+                    return { text, timerMinutes: tm, ...(sec ? { section: sec } : {}) };
+                  })
+              : [];
+            if (!ings.length && !steps.length) continue;
+            return {
+              title: String(parsed.title || '').trim() || 'מתכון חדש',
+              category: RECIPE_CATEGORIES.includes(parsed.category) ? parsed.category : guessLocalRecipeCategory(parsed.title || '', rawText),
+              tags: Array.isArray(parsed.tags) ? [...new Set(parsed.tags.map(t => String(t || '').trim().replace(/^#/, '')).filter(Boolean))] : [],
+              prepTime: String(parsed.prepTime || '').trim(),
+              notes: String(parsed.notes || '').trim(),
+              imageUrl: '',
+              ingredients: ings.length ? ings : [{ name: '', amount: '', unit: 'גרם', section: '' }],
+              steps: steps.length ? steps : [{ text: '', timerMinutes: 0, section: '' }],
+              followUpActions: []
+            };
+          } catch (e) {
+            clearTimeout(tmr);
+          }
+        }
+      }
+      return null;
+    }
+
     // שלב 1 בהוספת מתכון: תיבת טקסט אחת נקייה שורה-אחרי-שורה
     window.openQuickRecipeStep1Modal = () => {
       window.openModal('➕ מתכון חדש — שלב 1 מתוך 2', `
@@ -4573,19 +4390,29 @@
             האפליקציה תזהה לבד שם, קטגוריה, תגיות, שכבות (כמו <span class="font-mono bg-slate-100 px-1 rounded">לבצק:</span>), טיימרים ותמיר לגרמים.
           </p>
           <textarea id="quick-recipe-raw" rows="10" placeholder="עוגת שוקולד לשבת&#10;&#10;לבצק:&#10;2 כוסות קמח&#10;1 כוס סוכר&#10;3 ביצים&#10;½ כוס שמן&#10;&#10;אופן ההכנה:&#10;מערבבים את כל החומרים ואופים 30 דקות ב-180 מעלות." class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"></textarea>
-          <button type="button" onclick="processQuickRecipeStep1()" class="w-full bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white font-extrabold text-sm py-3 rounded-xl shadow-md transition">✨ סדר ועבור לשלב 2 (אישור)</button>
+          <button type="button" id="btn-quick-step1-next" onclick="processQuickRecipeStep1()" class="w-full bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white font-extrabold text-sm py-3 rounded-xl shadow-md transition">✨ סדר ועבור לשלב 2 (אישור)</button>
           <button type="button" onclick="openRecipeFormModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl transition">או פתח טופס עריכה ריק ישירות</button>
         </div>
       `);
       setTimeout(() => document.getElementById('quick-recipe-raw')?.focus(), 80);
     };
 
-    window.processQuickRecipeStep1 = () => {
+    window.processQuickRecipeStep1 = async () => {
       const raw = (document.getElementById('quick-recipe-raw')?.value || '').trim();
       if (!raw) return showToast('נא לכתוב או להדביק מתכון בתיבת הטקסט', 'alert');
-      const parsed = parseFreeTextRecipeLocally(raw);
-      window.openRecipeFormModal(null, parsed, 'שלב 2 מתוך 2 — אישור ושמירה ✨');
-      showToast('המתכון פוענח והומר לגרמים! עברו בקצרה ולחצו שמור ✨', 'success', 3500);
+      const btn = document.getElementById('btn-quick-step1-next');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ מפענח ומסדר את המתכון...'; }
+      try {
+        let parsed = await parseFreeTextRecipeWithAi(raw);
+        if (!parsed) parsed = parseFreeTextRecipeLocally(raw);
+        window.openRecipeFormModal(null, parsed, 'שלב 2 מתוך 2 — אישור ושמירה ✨');
+        showToast('המתכון פוענח והומר לגרמים! עברו בקצרה ולחצו שמור ✨', 'success', 3500);
+      } catch (e) {
+        const parsed = parseFreeTextRecipeLocally(raw);
+        window.openRecipeFormModal(null, parsed, 'שלב 2 מתוך 2 — אישור ושמירה ✨');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '✨ סדר ועבור לשלב 2 (אישור)'; }
+      }
     };
 
     window.toggleRecipeFormMoreOptions = () => {
@@ -4851,19 +4678,23 @@
 
       const id = existingId || uid('rec');
       const now = Date.now();
-      await setDoc(doc(db, 'kitchen_recipes', id), {
-        id, title, category, tags, prepTime, notes,
-        imageUrl: state.recipeFormImageUrl || '',
-        ingredients, steps, followUpActions, updatedAt: now,
-        createdAt: existingId ? (state.recipes.find(r => r.id === existingId)?.createdAt || now) : now
-      });
+      try {
+        await setDoc(doc(db, 'kitchen_recipes', id), {
+          id, title, category, tags, prepTime, notes,
+          imageUrl: state.recipeFormImageUrl || '',
+          ingredients, steps, followUpActions, updatedAt: now,
+          createdAt: existingId ? (state.recipes.find(r => r.id === existingId)?.createdAt || now) : now
+        });
 
-      const prevCat = existingId ? state.recipes.find(r => r.id === existingId)?.category : '';
-      state.recipeFormImageUrl = '';
-      window.closeModal();
-      showToast(existingId ? 'המתכון עודכן!' : 'המתכון נשמר בהצלחה! 📖');
-      if (category === WISHLIST_CATEGORY || prevCat === WISHLIST_CATEGORY) {
-        setTimeout(() => window.syncRemindersToAppsScript(false), 500);
+        const prevCat = existingId ? state.recipes.find(r => r.id === existingId)?.category : '';
+        state.recipeFormImageUrl = '';
+        window.closeModal();
+        showToast(existingId ? 'המתכון עודכן!' : 'המתכון נשמר בהצלחה! 📖');
+        if (category === WISHLIST_CATEGORY || prevCat === WISHLIST_CATEGORY) {
+          setTimeout(() => window.syncRemindersToAppsScript(false), 500);
+        }
+      } catch (err) {
+        showToast(`שגיאה בשמירת המתכון: ${err?.message || err}`, 'error', 5000);
       }
     };
 
@@ -5451,10 +5282,13 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
               <div class="min-w-0"><div class="text-base font-extrabold text-slate-900 truncate">${esc(g.name)}</div>${g.notes ? `<div class="text-xs text-slate-500 mt-0.5">📝 ${esc(g.notes)}</div>` : ''}</div>
               <button onclick="openGuestFormModal('${g.id}')" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold shrink-0">✎</button>
             </div>
-            ${favs.length ? `<div class="space-y-1"><div class="text-[10px] font-extrabold text-slate-400">🍳 להכנות לשבת:</div><div class="flex flex-wrap gap-1.5">${favs.map(f => `<span class="bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-bold px-2.5 py-1 rounded-xl">${f.recipeId ? '📖 ' : ''}${esc(f.title)}</span>`).join('')}</div></div>` : ''}
+            ${favs.length ? `<div class="space-y-1"><div class="text-[10px] font-extrabold text-slate-400">🍳 להכנות לשבת:</div><div class="flex flex-wrap gap-1.5">${favs.map(f => {
+              const m = Number(f.multiplier) > 0 ? Number(f.multiplier) : 1;
+              return `<span class="bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-bold px-2.5 py-1 rounded-xl">${f.recipeId ? '📖 ' : ''}${esc(f.title)}${Math.abs(m - 1) >= 0.001 ? ` <span dir="ltr" class="text-purple-700">×${formatScaledNum(m)}</span>` : ''}</span>`;
+            }).join('')}</div></div>` : ''}
             ${shopItems.length ? `<div class="space-y-1"><div class="text-[10px] font-extrabold text-slate-400">🛒 ישר לרשימת הקניות:</div><div class="flex flex-wrap gap-1.5">${shopItems.map(si => `<span class="bg-purple-50 border border-purple-200 text-purple-900 text-[11px] font-bold px-2.5 py-1 rounded-xl">🛒 ${esc(si.name)}${si.quantity && String(si.quantity) !== '1' ? ` ×${esc(si.quantity)}` : ''}</span>`).join('')}</div></div>` : ''}
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-              <span class="text-xs font-extrabold ${g.isComingThisShabbat ? 'text-purple-700' : 'text-slate-600'}">${g.isComingThisShabbat ? '✅ מתארחים השבת' : 'מתארחים השבת?'}</span>
+              <span class="text-xs font-extrabold ${g.isComingThisShabbat ? 'text-purple-700' : 'text-slate-600'}">${g.isComingThisShabbat ? '✅ פעיל השבת' : 'להפעיל לשבת זו?'}</span>
               <button onclick="toggleGuestComing('${g.id}')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ${g.isComingThisShabbat ? 'bg-gradient-to-r from-teal-600 to-purple-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'}">${g.isComingThisShabbat ? 'כבה' : 'הדלק'}</button>
             </div>
           </div>`;
@@ -5474,12 +5308,13 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
         (g.favorites || []).forEach(fav => {
           const title = (fav.title || '').trim();
           if (!title) return;
+          const mult = Number(fav.multiplier) > 0 ? Math.round(Number(fav.multiplier) * 100) / 100 : 1;
           const existing = state.prepItems.find(p => (fav.recipeId && p.recipeId === fav.recipeId) || norm(p.title) === norm(title));
           if (existing) {
             batch.update(doc(db, 'kitchen_shabbat_prep', existing.id), { guestIds: [...new Set([...(existing.guestIds || []), g.id])], guestNames: [...new Set([...(existing.guestNames || []), g.name])], updatedAt: now });
           } else {
             const pId = uid('prep'), rec = fav.recipeId ? state.recipes.find(r => r.id === fav.recipeId) : null;
-            batch.set(doc(db, 'kitchen_shabbat_prep', pId), { id: pId, title: rec ? rec.title : title, category: rec ? (rec.category || 'כללי') : (fav.category || 'כללי'), recipeId: rec ? rec.id : null, multiplier: 1, note: '', isDone: false, isManual: false, guestIds: [g.id], guestNames: [g.name], createdAt: now, updatedAt: now });
+            batch.set(doc(db, 'kitchen_shabbat_prep', pId), { id: pId, title: rec ? rec.title : title, category: rec ? (rec.category || 'כללי') : (fav.category || 'כללי'), recipeId: rec ? rec.id : null, multiplier: mult, note: '', isDone: false, isManual: false, guestIds: [g.id], guestNames: [g.name], createdAt: now, updatedAt: now });
             if (rec) addedGuestRecPairs.push({ recipe: rec, prepId: pId });
           }
         });
@@ -5489,7 +5324,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
           const matchedMaster = (si.masterItemId ? state.shoppingMasterItems.find(m => m.id === si.masterItemId) : null) || matchShoppingMasterItem(rawName);
           const existingShop = findInActiveShoppingList(rawName, matchedMaster);
           const qty = (si.quantity || '1').toString().trim() || '1';
-          const itemNote = [si.note, `עבור אורח: ${g.name}`].filter(Boolean).join(' • ');
+          const itemNote = [si.note, `עבור: ${g.name}`].filter(Boolean).join(' • ');
           if (existingShop) {
             batch.update(doc(db, 'activeList', existingShop.id), { note: existingShop.note && !existingShop.note.includes(g.name) ? `${existingShop.note} | ${itemNote}` : (existingShop.note || itemNote), isChecked: false, fromGuestIds: [...new Set([...(existingShop.fromGuestIds || []), g.id])], updatedBy: state.nickname, updatedByEmail: state.user?.email || '', updatedAt: now });
           } else if (matchedMaster) {
@@ -5518,12 +5353,14 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       await batch.commit();
       for (const pair of addedGuestRecPairs) await activateRecipeFollowUps(pair.recipe, pair.prepId);
       for (const pid of removedGuestPrepIds) await cleanupPrepFollowUps(pid);
-      showToast(nextOn ? `האורח ${g.name} נוסף לשבת!` : `האירוח של ${g.name} כובה`);
+      showToast(nextOn ? `"${g.name}" הופעל לשבת!` : `"${g.name}" כובה`);
     };
 
-    function renderGuestFavRow(fav = { recipeId: '', title: '', category: 'כללי' }) {
-      const opts = `<option value="">-- טקסט חופשי --</option>` + state.recipes.map(r => `<option value="${r.id}" ${fav.recipeId === r.id ? 'selected' : ''}>${esc(r.title)}</option>`).join('');
-      return `<div class="gf-fav-row bg-teal-50/50 border border-teal-200/80 rounded-xl p-2 space-y-1.5"><div class="flex gap-1.5"><select onchange="onGuestFavRecipeSelect(this)" class="gf-fav-rec flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold">${opts}</select><button type="button" onclick="this.closest('.gf-fav-row').remove()" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold shrink-0">✕</button></div><input type="text" value="${esc(fav.title || '')}" placeholder="שם המנה להכנה" class="gf-fav-title w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs"></div>`;
+    function renderGuestFavRow(fav = { recipeId: '', title: '', category: 'כללי', multiplier: 1 }) {
+      const sortedRecipes = [...state.recipes].sort((a, b) => (a.title || '').localeCompare(b.title || '', 'he'));
+      const opts = `<option value="">-- טקסט חופשי --</option>` + sortedRecipes.map(r => `<option value="${r.id}" ${fav.recipeId === r.id ? 'selected' : ''}>${esc(r.title)}</option>`).join('');
+      const mult = Number(fav.multiplier) > 0 ? Number(fav.multiplier) : 1;
+      return `<div class="gf-fav-row bg-teal-50/50 border border-teal-200/80 rounded-xl p-2 space-y-1.5"><div class="flex gap-1.5 items-center"><select onchange="onGuestFavRecipeSelect(this)" class="gf-fav-rec flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold">${opts}</select><label class="flex items-center gap-0.5 text-[11px] font-bold text-slate-600 shrink-0"><span dir="ltr">×</span><input type="number" step="0.1" min="0.1" max="20" value="${formatScaledNum(mult)}" title="מכפיל" dir="ltr" class="gf-fav-mult w-12 bg-white border border-slate-200 rounded-lg px-1 py-1 text-xs font-bold text-center"></label><button type="button" onclick="this.closest('.gf-fav-row').remove()" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold shrink-0">✕</button></div><input type="text" value="${esc(fav.title || '')}" placeholder="שם המנה להכנה" class="gf-fav-title w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs"></div>`;
     }
     function renderGuestShopRow(item = { masterItemId: '', name: '', quantity: '1', note: '' }) {
       const sortedMaster = [...state.shoppingMasterItems].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'he'));
@@ -5541,11 +5378,11 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       window.openModal(g ? 'עריכת כרטיס אורח' : 'כרטיס אורח חדש', `
         <div class="space-y-4">
           <input type="hidden" id="gf-id" value="${esc(g?.id || '')}">
-          <div><label class="block text-xs font-bold text-slate-700 mb-1">שם האורח / המשפחה</label><input type="text" id="gf-name" value="${esc(g?.name || '')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold"></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">שם הכרטיס / האורח (למשל: שבת לבד בבית)</label><input type="text" id="gf-name" value="${esc(g?.name || '')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold"></div>
           <div><label class="block text-xs font-bold text-slate-700 mb-1">הערות קבועות</label><input type="text" id="gf-notes" value="${esc(g?.notes || '')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs"></div>
           <div class="space-y-2 border-t border-slate-100 pt-3"><div class="flex items-center justify-between"><label class="text-xs font-extrabold text-teal-800">🍳 מנות אהובות (להכנות)</label><button type="button" onclick="addGuestFavRow()" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">+ מנה</button></div><div id="gf-favs-list" class="space-y-2">${(g?.favorites || []).map(renderGuestFavRow).join('')}</div></div>
-          <div class="space-y-2 border-t border-slate-100 pt-3"><div class="flex items-center justify-between"><label class="text-xs font-extrabold text-purple-800">🛒 קניות עבור האורח (ישר לקניות)</label><button type="button" onclick="addGuestShopRow()" class="text-[11px] font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg">+ פריט קנייה</button></div><div id="gf-shop-list" class="space-y-2">${(g?.shoppingItems || []).map(renderGuestShopRow).join('')}</div></div>
-          <div class="flex gap-2 pt-2 border-t border-slate-100"><button onclick="saveGuestForm()" class="flex-1 bg-gradient-to-r from-teal-600 to-purple-600 text-white font-extrabold text-sm py-3 rounded-xl shadow-md">💾 שמור אורח</button>${g ? `<button onclick="deleteGuest('${g.id}')" class="bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs px-4 py-3 rounded-xl">מחק</button>` : ''}</div>
+          <div class="space-y-2 border-t border-slate-100 pt-3"><div class="flex items-center justify-between"><label class="text-xs font-extrabold text-purple-800">🛒 קניות עבור הכרטיס (ישר לקניות)</label><button type="button" onclick="addGuestShopRow()" class="text-[11px] font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg">+ פריט קנייה</button></div><div id="gf-shop-list" class="space-y-2">${(g?.shoppingItems || []).map(renderGuestShopRow).join('')}</div></div>
+          <div class="flex gap-2 pt-2 border-t border-slate-100"><button onclick="saveGuestForm()" class="flex-1 bg-gradient-to-r from-teal-600 to-purple-600 text-white font-extrabold text-sm py-3 rounded-xl shadow-md">💾 שמור כרטיס</button>${g ? `<button onclick="deleteGuest('${g.id}')" class="bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs px-4 py-3 rounded-xl">מחק</button>` : ''}</div>
         </div>
       `);
     };
@@ -5554,10 +5391,12 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       const existingId = document.getElementById('gf-id').value.trim();
       const name = document.getElementById('gf-name').value.trim();
       const notes = document.getElementById('gf-notes').value.trim();
-      if (!name) return showToast('נא להזין שם אורח', 'error');
+      if (!name) return showToast('נא להזין שם כרטיס', 'error');
       const favorites = [...document.querySelectorAll('.gf-fav-row')].map(row => {
         const recipeId = row.querySelector('.gf-fav-rec').value || null, rec = recipeId ? state.recipes.find(r => r.id === recipeId) : null;
-        return { recipeId, title: row.querySelector('.gf-fav-title').value.trim() || rec?.title || '', category: rec?.category || 'כללי' };
+        const rawMult = parseFloat(String(row.querySelector('.gf-fav-mult')?.value || '1').replace(',', '.'));
+        const multiplier = rawMult > 0 ? Math.round(rawMult * 100) / 100 : 1;
+        return { recipeId, title: row.querySelector('.gf-fav-title').value.trim() || rec?.title || '', category: rec?.category || 'כללי', multiplier };
       }).filter(f => f.title);
       const shoppingItems = [...document.querySelectorAll('.gf-shop-row')].map(row => {
         const masterItemId = row.querySelector('.gf-shop-master').value || null, m = masterItemId ? state.shoppingMasterItems.find(x => x.id === masterItemId) : null;
