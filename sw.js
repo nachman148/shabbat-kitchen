@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shabbat-kitchen-v1.7';
+const CACHE_NAME = 'shabbat-kitchen-v1.8';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -32,12 +32,27 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('notificationclick', (event) => {
+  const action = event.action || '';
+  const data = event.notification.data || {};
   if (event.notification.tag !== 'kitchen-timer-active') {
     event.notification.close();
   }
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      if (action === 'stop') {
+        clients.forEach((c) => c.postMessage({ type: 'STOP_ALARMS' }));
+        if (clients.length > 0) return clients[0].focus();
+        return self.clients.openWindow('./');
+      }
+      if (action === 'snooze2') {
+        clients.forEach((c) => c.postMessage({ type: 'SNOOZE_ALARMS', minutes: 2 }));
+        if (clients.length > 0) return clients[0].focus();
+        return self.clients.openWindow('./');
+      }
       if (clients.length > 0) return clients[0].focus();
+      if (data.type === 'timer-done' && data.label) {
+        return self.clients.openWindow(`./?alarm=${encodeURIComponent(data.label)}`);
+      }
       return self.clients.openWindow('./');
     })
   );
