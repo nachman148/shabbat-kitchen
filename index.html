@@ -76,7 +76,7 @@
       <div class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-teal-500 via-cyan-600 to-purple-600 text-white flex items-center justify-center text-3xl shadow-lg animate-pulse">🍲</div>
       <div class="space-y-1">
         <div class="text-lg font-black text-slate-900">המטבח שלנו לשבת</div>
-        <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען גרסה v1.8...</div>
+        <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען גרסה v1.9...</div>
       </div>
       <div id="boot-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-3 text-xs text-right break-words"></div>
       <button id="boot-reset-btn" type="button" onclick="window.__hardResetAppCache()" class="hidden w-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold py-2.5 px-4 rounded-xl shadow-sm transition">🔄 רענן ונקה מטמון</button>
@@ -736,7 +736,7 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, arrayUnion
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.8';
+    const APP_VERSION = 'v1.9';
 
     const RECIPE_UNITS = [
       'גרם', 'ק"ג', 'מ"ל', 'ליטר', 'יחידה',
@@ -761,6 +761,7 @@
     const TIMERS_STORAGE = 'nr_kitchen_running_timers_v1';
     const PHONE_CLOCK_STORAGE = 'nr_kitchen_use_phone_clock';
     const LOCAL_REMINDER_SENT_STORAGE = 'nr_kitchen_local_rem_sent_v1';
+    const DIRECT_REMINDER_SCHED_STORAGE = 'nr_kitchen_direct_rem_sched_v1';
     const ACTIVE_TIMER_NOTIF_TAG = 'kitchen-timer-active';
 
     const WISHLIST_CATEGORY = 'דברים שרוצים להכין';
@@ -1458,7 +1459,7 @@
       }
     }
 
-    // תזמון התראת טיימר דחופה (Priority 5 + פולסים חוזרים) דרך Apps Script עם גיבוי אוטומטי ישירות ל-ntfy.sh
+    // תזמון התראת טיימר דחופה (Priority 5 + פולסים חוזרים) ישירות מהטלפון אל ntfy.sh (עוקף את מכסת ה-IP המשותפת של Google Apps Script / שגיאה 42908!)
     async function scheduleTimerBackgroundNtfy(timerObj) {
       const topic = getMyNtfyTopic();
       const token = cleanToken(state.kitchenSettings.ntfyToken);
@@ -1471,8 +1472,34 @@
       const appUrl = location.origin + location.pathname;
       const repeatPulses = 3;
       const repeatIntervalSec = 15;
+      const clickUrl = `${appUrl}?alarm=${encodeURIComponent(timerObj.label)}`;
+      const targetSec = Math.floor(timerObj.endAt / 1000);
 
-      // 1. ניסיון ראשון דרך Apps Script (אם הוגדר)
+      // 1. שליחה ישירה מה-IP הפרטי של הטלפון אל ntfy.sh (חינם וללא שגיאת 42908!)
+      const ids = [];
+      for (let i = 0; i < repeatPulses; i++) {
+        const fireAt = targetSec + (i * repeatIntervalSec);
+        const suffix = i === 0 ? '' : ` (צלצול חוזר ${i + 1})`;
+        const r = await publishNtfyDirectJson({
+          topic,
+          token,
+          title: `⏰ הטיימר הסתיים: ${timerObj.label}`,
+          message: `הזמן של "${timerObj.label}" נגמר!${suffix} — לחץ לכיבוי או נודניק.`,
+          priority: 5,
+          tags: ['rotating_light', 'alarm_clock'],
+          click: clickUrl,
+          delay: String(fireAt)
+        });
+        if (r.ok && r.id) ids.push(r.id);
+      }
+      if (ids.length) {
+        timerObj.ntfyTopic = topic;
+        timerObj.ntfyMessageIds = ids;
+        saveRunningTimers();
+        return { ok: true, via: 'direct', count: ids.length };
+      }
+
+      // 2. גיבוי דרך Apps Script רק אם השליחה הישירה נכשלה
       if (gasUrl) {
         try {
           const res = await fetch(gasUrl, {
@@ -1499,32 +1526,6 @@
           }
         } catch (e) {}
       }
-
-      // 2. גיבוי ישיר ל-ntfy.sh JSON (עובד גם בלי Apps Script!)
-      const clickUrl = `${appUrl}?alarm=${encodeURIComponent(timerObj.label)}`;
-      const targetSec = Math.floor(timerObj.endAt / 1000);
-      const ids = [];
-      for (let i = 0; i < repeatPulses; i++) {
-        const fireAt = targetSec + (i * repeatIntervalSec);
-        const suffix = i === 0 ? '' : ` (צלצול חוזר ${i + 1})`;
-        const r = await publishNtfyDirectJson({
-          topic,
-          token,
-          title: `⏰ הטיימר הסתיים: ${timerObj.label}`,
-          message: `הזמן של "${timerObj.label}" נגמר!${suffix} — לחץ לכיבוי או נודניק.`,
-          priority: 5,
-          tags: ['rotating_light', 'alarm_clock'],
-          click: clickUrl,
-          delay: String(fireAt)
-        });
-        if (r.ok && r.id) ids.push(r.id);
-      }
-      if (ids.length) {
-        timerObj.ntfyTopic = topic;
-        timerObj.ntfyMessageIds = ids;
-        saveRunningTimers();
-        return { ok: true, via: 'direct', count: ids.length };
-      }
       return { ok: false, reason: 'failed' };
     }
 
@@ -1534,20 +1535,95 @@
       if (!ids.length || !topic) return;
       timerObj.ntfyMessageIds = [];
       const token = cleanToken(state.kitchenSettings.ntfyToken);
+      const results = await Promise.all(ids.map(id => cancelNtfyDirect(topic, token, id)));
+      if (results.some(Boolean)) return;
       const gasUrl = (state.kitchenSettings.appsScriptUrl || '').trim();
       if (gasUrl) {
         try {
-          const res = await fetch(gasUrl, {
+          await fetch(gasUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             redirect: 'follow',
             body: JSON.stringify({ action: 'cancelTimer', ntfyTopic: topic, ntfyToken: token, messageIds: ids })
           });
-          const d = await res.json().catch(() => null);
-          if (d?.ok) return;
         } catch (e) {}
       }
-      await Promise.all(ids.map(id => cancelNtfyDirect(topic, token, id)));
+    }
+
+    // תזמון אוטומטי ישירות מהטלפון של תזכורות קרובות (עד 70 שעות קדימה — גבול ntfy delay) כ-Priority 3 (הודעה רגילה)
+    async function preScheduleUpcomingRemindersDirectNtfy() {
+      const topicN = cleanTopic(state.kitchenSettings.ntfyTopicNachman || state.kitchenSettings.ntfyTopic);
+      const topicR = cleanTopic(state.kitchenSettings.ntfyTopicRuti);
+      if ((!topicN && !topicR) || !state.reminders.length) return 0;
+
+      const token = cleanToken(state.kitchenSettings.ntfyToken);
+      const nowMs = Date.now();
+      const maxAheadMs = 70 * 3600 * 1000;
+      const minAheadMs = 60 * 1000;
+      const appUrl = location.origin + location.pathname;
+
+      let schedLog = {};
+      try { schedLog = JSON.parse(localStorage.getItem(DIRECT_REMINDER_SCHED_STORAGE) || '{}') || {}; } catch (e) { schedLog = {}; }
+      // ניקוי רשומות ישנות מלפני יותר משבוע
+      Object.keys(schedLog).forEach(k => {
+        if ((Number(schedLog[k]?.fireMs) || 0) < nowMs - 86400000) delete schedLog[k];
+      });
+
+      let scheduledNow = 0;
+      for (const rem of state.reminders) {
+        if (!rem || rem.enabled === false) continue;
+
+        let fireMs = 0;
+        let subtitle = '';
+        if (rem.mode === 'before_shabbat' && state.shabbatInfo?.candleDate) {
+          const offsetMins = Number(rem.offsetMinutes) || 60;
+          fireMs = state.shabbatInfo.candleDate.getTime() - offsetMins * 60000;
+          subtitle = `כניסת שבת (${state.shabbatInfo.parasha || 'שבת קודש'}) בשעה ${formatTimeHHMM(state.shabbatInfo.candleDate)}`;
+        } else if (rem.mode === 'fixed') {
+          const targetDay = Number(rem.fixedDay);
+          const parts = String(rem.fixedTime || '20:00').split(':');
+          const hh = parseInt(parts[0], 10) || 0;
+          const mm = parseInt(parts[1], 10) || 0;
+          const base = new Date(nowMs);
+          let deltaDays = (targetDay - base.getDay() + 7) % 7;
+          const cand = new Date(base.getFullYear(), base.getMonth(), base.getDate() + deltaDays, hh, mm, 0, 0);
+          if (cand.getTime() <= nowMs + minAheadMs) cand.setDate(cand.getDate() + 7);
+          fireMs = cand.getTime();
+          subtitle = `תזכורת שבועית קבועה (${rem.fixedTime || '20:00'})`;
+        }
+
+        const diff = fireMs - nowMs;
+        if (diff < minAheadMs || diff > maxAheadMs) continue;
+
+        const targets = [];
+        const rec = rem.recipient || 'both';
+        if ((rec === 'both' || rec === 'nachman') && topicN) targets.push(topicN);
+        if ((rec === 'both' || rec === 'ruti') && topicR && !targets.includes(topicR)) targets.push(topicR);
+
+        for (const tTopic of targets) {
+          const fireSec = Math.floor(fireMs / 1000);
+          const dedupKey = `${rem.id}_${tTopic}_${fireSec}`;
+          if (schedLog[dedupKey]) continue;
+
+          const r = await publishNtfyDirectJson({
+            topic: tTopic,
+            token,
+            title: `🕯️ ${rem.title || 'תזכורת לשבת'}`,
+            message: subtitle || 'תזכורת מהמטבח שלנו לשבת',
+            priority: 3, // הודעה רגילה!
+            tags: ['bell'],
+            click: appUrl,
+            delay: String(fireSec)
+          });
+          if (r.ok) {
+            schedLog[dedupKey] = { fireMs, id: r.id || '' };
+            scheduledNow++;
+          }
+        }
+      }
+
+      try { localStorage.setItem(DIRECT_REMINDER_SCHED_STORAGE, JSON.stringify(schedLog)); } catch (e) {}
+      return scheduledNow;
     }
 
     function renderAlarmOverlay() {
@@ -1825,6 +1901,7 @@
       unsubscribers.push(onSnapshot(collection(db, 'kitchen_reminders'), (snap) => {
         state.reminders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         checkDueRemindersLocally();
+        preScheduleUpcomingRemindersDirectNtfy().catch(() => {});
         if (state.activeTab === 'timers') renderTimersTab();
       }, onPermErr('kitchen_reminders')));
 
@@ -1863,6 +1940,7 @@
           };
           renderShabbatHeader();
           renderShabbatHero();
+          preScheduleUpcomingRemindersDirectNtfy().catch(() => {});
           if (state.activeTab === 'timers') renderTimersTab();
           if (state.activeTab === 'settings') renderShabbatSettingsPreview();
         }
@@ -5602,7 +5680,6 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       const topicN = cleanTopic(document.getElementById('set-ntfy-nachman')?.value || state.kitchenSettings.ntfyTopicNachman);
       const topicR = cleanTopic(document.getElementById('set-ntfy-ruti')?.value || state.kitchenSettings.ntfyTopicRuti);
       const token = cleanToken(document.getElementById('set-ntfy-token')?.value ?? state.kitchenSettings.ntfyToken);
-      const url = (document.getElementById('set-gas')?.value || state.kitchenSettings.appsScriptUrl || '').trim();
 
       if (!topicN && !topicR) {
         renderPushStatusBox('err', '❌ חסר ערוץ ntfy', ['הזן לפחות ערוץ אחד (נחמן או רותי).']);
@@ -5613,8 +5690,8 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       const origLabel = isTimer ? '📞 בדוק צלצול טיימר' : '💬 בדוק הודעת תזכורת';
       if (btn) { btn.disabled = true; btn.textContent = '⏳ שולח...'; }
       renderPushStatusBox('info', isTimer
-        ? '⏳ שולח התראת בדיקה של צלצול טיימר (Priority 5 / חירום)...'
-        : '⏳ שולח התראת בדיקה של תזכורת רגילה (Priority 3 / הודעה)...');
+        ? '⏳ שולח התראת בדיקה של צלצול טיימר (Priority 5 / חירום) ישירות ל-ntfy...'
+        : '⏳ שולח התראת בדיקה של תזכורת רגילה (Priority 3 / הודעה) ישירות ל-ntfy...');
 
       // עבור בדיקת תזכורת — שלח גם התראת הודעה מקומית בדפדפן אם מאושרת
       if (!isTimer && 'Notification' in window && Notification.permission === 'granted') {
@@ -5622,77 +5699,39 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       }
 
       const appUrl = location.origin + location.pathname;
-      let gasHandled = false;
+      const targets = [];
+      if (topicN) targets.push({ recipient: 'נחמן', topic: topicN });
+      if (topicR && topicR !== topicN) targets.push({ recipient: 'רותי', topic: topicR });
 
       try {
-        if (url) {
-          try {
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              redirect: 'follow',
-              body: JSON.stringify({
-                action: 'testPush',
-                mode: isTimer ? 'timer' : 'reminder',
-                target: 'both',
-                appUrl,
-                ntfyTopicNachman: topicN,
-                ntfyTopicRuti: topicR,
-                ntfyToken: token
-              })
-            });
-            const rawText = await res.text().catch(() => '');
-            let data = null;
-            try { data = JSON.parse(rawText); } catch (e) {}
-            if (data && Array.isArray(data.results)) {
-              gasHandled = true;
-              const lines = [];
-              if (data.version) lines.push(`נשלח דרך Apps Script (${data.version}) • עדיפות: ${isTimer ? 'Priority 5 (חירום/צלצול)' : 'Priority 3 (הודעה רגילה)'}`);
-              data.results.forEach(r => {
-                lines.push(`${r.ok ? '✅' : '❌'} ${r.recipient} (${r.topic}): HTTP ${r.status}${!r.ok && r.body ? ' — ' + r.body : ''}`);
-              });
-              if (data.error) lines.push(`הודעה: ${data.error}`);
-              if (data.ok) {
-                renderPushStatusBox('ok', isTimer ? '✅ בדיקת צלצול טיימר נשלחה (Priority 5)!' : '✅ בדיקת הודעת תזכורת נשלחה (Priority 3)!', lines);
-                showToast(isTimer ? 'נשלחה התראת צלצול טיימר לטלפון! 📞' : 'נשלחה הודעת תזכורת לטלפון! 💬', 'success', 4000);
-                return;
-              } else {
-                renderPushStatusBox('err', '❌ השליחה מ-Apps Script אל ntfy נכשלה', lines);
-                showToast(data.error || 'שליחת הבדיקה נכשלה — ראה פירוט', 'error', 5000);
-                return;
-              }
-            }
-          } catch (e) {}
+        const results = [];
+        let allOk = true;
+        for (const t of targets) {
+          const r = await publishNtfyDirectJson({
+            topic: t.topic,
+            token,
+            title: isTimer ? '⏰ בדיקת צלצול טיימר — המטבח לשבת!' : '💬 בדיקת תזכורת — המטבח לשבת',
+            message: isTimer
+              ? 'כך מגיעה התראת טיימר שנגמר (Priority 5 / חירום). אם הופעל ב-ntfy "Keep alerting for max priority", הטלפון יצלצל עד שתעצור!'
+              : 'כך מגיעה תזכורת רגילה לפני שבת (Priority 3 — כמו הודעה).',
+            priority: isTimer ? 5 : 3,
+            tags: isTimer ? ['rotating_light', 'alarm_clock'] : ['bell', 'speech_balloon'],
+            click: isTimer ? `${appUrl}?alarm=${encodeURIComponent('בדיקת טיימר')}` : appUrl
+          });
+          if (!r.ok) allOk = false;
+          results.push({ recipient: t.recipient, topic: t.topic, ...r });
         }
 
-        // גיבוי ישיר ל-ntfy.sh JSON אם Apps Script לא הוגדר או נכשל
-        if (!gasHandled) {
-          const targets = [];
-          if (topicN) targets.push({ recipient: 'נחמן', topic: topicN });
-          if (topicR && topicR !== topicN) targets.push({ recipient: 'רותי', topic: topicR });
-          const results = [];
-          let allOk = true;
-          for (const t of targets) {
-            const r = await publishNtfyDirectJson({
-              topic: t.topic,
-              token,
-              title: isTimer ? '⏰ בדיקת צלצול טיימר — המטבח לשבת!' : '💬 בדיקת תזכורת — המטבח לשבת',
-              message: isTimer
-                ? 'כך מגיעה התראת טיימר שנגמר (Priority 5 / חירום). לחץ לפתיחת מסך הכיבוי.'
-                : 'כך מגיעה תזכורת רגילה לפני שבת (Priority 3 — כמו הודעה).',
-              priority: isTimer ? 5 : 3,
-              tags: isTimer ? ['rotating_light', 'alarm_clock'] : ['bell', 'speech_balloon'],
-              click: isTimer ? `${appUrl}?alarm=${encodeURIComponent('בדיקת טיימר')}` : appUrl
-            });
-            if (!r.ok) allOk = false;
-            results.push({ recipient: t.recipient, topic: t.topic, ...r });
-          }
-          const lines = [
-            url ? '⚠️ Apps Script לא ענה — נשלח ישירות ל-ntfy.sh (בדוק את Code.gs לתזכורות שבת אוטומטיות!)' : 'נשלח ישירות ל-ntfy.sh (לתזכורות שבת אוטומטיות יש לחבר Apps Script)',
-            ...results.map(r => `${r.ok ? '✅' : '❌'} ${r.recipient} (${r.topic}): HTTP ${r.status}${!r.ok && r.body ? ' — ' + r.body : ''}`)
-          ];
-          renderPushStatusBox(allOk ? 'ok' : 'err', allOk ? '✅ הבדיקה נשלחה ישירות ל-ntfy!' : '❌ השליחה ל-ntfy נכשלה', lines);
-          showToast(allOk ? 'התראת הבדיקה נשלחה ישירות ל-ntfy! 🔔' : 'השליחה ל-ntfy נכשלה — בדוק ערוץ וטוקן', allOk ? 'success' : 'error', 4500);
+        const lines = [
+          `שליחה ישירה מהטלפון אל ntfy.sh (עוקפת חסימת IP 42908 של שרתי Google) • עדיפות: ${isTimer ? 'Priority 5 (חירום/צלצול)' : 'Priority 3 (הודעה רגילה)'}`,
+          ...results.map(r => `${r.ok ? '✅' : '❌'} ${r.recipient} (${r.topic}): HTTP ${r.status}${!r.ok && r.body ? ' — ' + r.body : ''}`)
+        ];
+        if (allOk) {
+          renderPushStatusBox('ok', isTimer ? '✅ בדיקת צלצול טיימר נשלחה בהצלחה (Priority 5)!' : '✅ בדיקת הודעת תזכורת נשלחה בהצלחה (Priority 3)!', lines);
+          showToast(isTimer ? 'נשלחה התראת צלצול טיימר לטלפון! 📞' : 'נשלחה הודעת תזכורת לטלפון! 💬', 'success', 4000);
+        } else {
+          renderPushStatusBox('err', '❌ השליחה ל-ntfy נכשלה', lines);
+          showToast('השליחה ל-ntfy נכשלה — ראה פירוט', 'error', 5000);
         }
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = origLabel; }
