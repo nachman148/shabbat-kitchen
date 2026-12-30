@@ -70,6 +70,64 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col selection:bg-teal-100">
 
+  <!-- מסך טעינה ראשוני + הגנה ממסך לבן -->
+  <div id="boot-loader" class="fixed inset-0 z-[75] bg-gradient-to-b from-teal-50 via-white to-purple-50 flex flex-col items-center justify-center p-6 text-center">
+    <div class="w-full max-w-xs space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-teal-500 via-cyan-600 to-purple-600 text-white flex items-center justify-center text-3xl shadow-lg animate-pulse">🍲</div>
+      <div class="space-y-1">
+        <div class="text-lg font-black text-slate-900">המטבח שלנו לשבת</div>
+        <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען גרסה v1.7...</div>
+      </div>
+      <div id="boot-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-3 text-xs text-right break-words"></div>
+      <button id="boot-reset-btn" type="button" onclick="window.__hardResetAppCache()" class="hidden w-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold py-2.5 px-4 rounded-xl shadow-sm transition">🔄 רענן ונקה מטמון</button>
+    </div>
+  </div>
+  <script>
+    window.__appBooted = false;
+    window.__hideBootLoader = function () {
+      window.__appBooted = true;
+      var el = document.getElementById('boot-loader');
+      if (el) el.classList.add('hidden');
+    };
+    window.__hardResetAppCache = async function () {
+      try {
+        if ('serviceWorker' in navigator) {
+          var regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(function (r) { return r.unregister(); }));
+        }
+        if ('caches' in window) {
+          var keys = await caches.keys();
+          await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+        }
+      } catch (e) {}
+      location.replace(location.pathname + '?v=' + Date.now());
+    };
+    window.__showBootIssue = function (msg) {
+      if (window.__appBooted) return;
+      var box = document.getElementById('boot-error-box');
+      var btn = document.getElementById('boot-reset-btn');
+      var m = document.getElementById('boot-loader-msg');
+      if (m) m.textContent = 'הטעינה מתעכבת או אירעה שגיאה';
+      if (box) { box.textContent = String(msg || 'שגיאת טעינה'); box.classList.remove('hidden'); }
+      if (btn) btn.classList.remove('hidden');
+    };
+    window.addEventListener('error', function (ev) {
+      window.__showBootIssue(ev.message || 'שגיאת סקריפט בטעינה');
+    });
+    window.addEventListener('unhandledrejection', function (ev) {
+      var r = ev.reason;
+      window.__showBootIssue((r && r.message) ? r.message : String(r || 'שגיאה לא צפויה'));
+    });
+    setTimeout(function () {
+      if (!window.__appBooted) {
+        var btn = document.getElementById('boot-reset-btn');
+        var m = document.getElementById('boot-loader-msg');
+        if (m) m.textContent = 'הטעינה לוקחת יותר מהרגיל — אפשר לרענן מטמון:';
+        if (btn) btn.classList.remove('hidden');
+      }
+    }, 8000);
+  </script>
+
   <!-- התראות צפות (Toasts) -->
   <div id="toast-container" class="fixed top-3 left-3 right-3 z-[90] flex flex-col gap-2 pointer-events-none max-w-lg mx-auto"></div>
 
@@ -566,9 +624,24 @@
           </div>
         </div>
 
-        <!-- שורת גרסה נקייה בתחתית -->
-        <div class="pt-4 pb-3 text-center text-[11px] font-semibold text-slate-400">
-          המטבח שלנו לשבת • <span id="settings-version-label"></span>
+        <!-- 5. יחידות מידה והמרה לגרמים -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <button type="button" onclick="toggleSettingsSection('sec-units')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 transition">
+            <span class="text-sm font-extrabold text-slate-900">⚖️ יחידות מידה והמרה לגרמים</span>
+            <svg id="sec-units-chevron" class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="sec-units-body" class="hidden border-t border-slate-100 p-4 pt-3 space-y-3">
+            <p class="text-xs text-slate-600 leading-relaxed">כל המתכונים עובדים עם רשימת יחידות קבועה וסגורה (גרם, ק"ג, מ"ל, יחידה וכו') והמרה אוטומטית מכוסות (240 מ"ל), כפות וכפיות לגרמים.</p>
+            <button id="btn-bulk-grams" onclick="convertAllExistingRecipesToGrams()" class="w-full bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white text-xs font-extrabold py-3 px-3 rounded-xl shadow-sm transition">⚖️ המר ושמור את כל המתכונים הקיימים בגרמים</button>
+          </div>
+        </div>
+
+        <!-- שורת גרסה נקייה בתחתית + כפתור ניקוי מטמון -->
+        <div class="pt-4 pb-3 text-center space-y-2">
+          <div class="text-[11px] font-semibold text-slate-400">
+            המטבח שלנו לשבת • <span id="settings-version-label"></span>
+          </div>
+          <button type="button" onclick="window.__hardResetAppCache()" class="text-[11px] font-bold text-slate-400 hover:text-teal-700 underline">🔄 רענן מטמון אפליקציה</button>
         </div>
       </section>
     </main>
@@ -620,7 +693,14 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, arrayUnion
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.6';
+    const APP_VERSION = 'v1.7';
+
+    const RECIPE_UNITS = [
+      'גרם', 'ק"ג', 'מ"ל', 'ליטר', 'יחידה',
+      'כוס', 'כף', 'כפית',
+      'חבילה', 'מיכל', 'גביע', 'שקית', 'קופסה', 'פחית', 'שן',
+      'קמצוץ', 'לפי הטעם', ''
+    ];
 
     const DEFAULT_REGULAR_SHABBAT_MENU = [
       { id: 'reg_1', title: 'דג בדבש וחרדל', category: 'דגים', recipeId: null, multiplier: 1 },
@@ -765,7 +845,7 @@
       aiImageDataUrl: null,
       recipeFormImageUrl: '',
       smartShopDraft: null,
-      recipeViewModal: { recipeId: null, multiplier: 1 },
+      recipeViewModal: { recipeId: null, multiplier: 1, showGrams: true },
       recipeFormTags: [],
       pendingOpenRecipeId: new URLSearchParams(location.search).get('recipe') || ''
     };
@@ -1090,6 +1170,7 @@
     // 4. התחברות Google ומאזיני Firestore
     // =========================================================================
     function showAuthScreen(errorHtml = '', showLogoutBtn = false) {
+      if (window.__hideBootLoader) window.__hideBootLoader();
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-screen').classList.remove('hidden');
       const errBox = document.getElementById('auth-error-box');
@@ -1148,6 +1229,7 @@
       if (!localStorage.getItem(NICKNAME_STORAGE) && user.displayName?.includes('רותי')) {
         state.nickname = 'רותי';
       }
+      if (window.__hideBootLoader) window.__hideBootLoader();
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
 
@@ -1403,22 +1485,140 @@
       return s;
     }
 
+    // נרמול כל יחידה ישנה או חופשית לרשימה הסגורה והקבועה (RECIPE_UNITS)
+    function normalizeToStandardUnit(rawUnit) {
+      const u = String(rawUnit || '').trim();
+      if (!u) return '';
+      if (RECIPE_UNITS.includes(u)) return u;
+      const ul = u.toLowerCase();
+      if (/^(?:ק"ג|קילו|קילוגרם|kg)(?:$|\s|[,(])/.test(ul)) return 'ק"ג';
+      if (/^(?:גרם|גר'|ג'|g|gr)(?:$|\s|[,(])/.test(ul)) return 'גרם';
+      if (/^(?:מ"ל|מל|ml)(?:$|\s|[,(])/.test(ul)) return 'מ"ל';
+      if (/^(?:ליטר|ל'|l)(?:$|\s|[,(])/.test(ul)) return 'ליטר';
+      if (/^(?:כוסות|כוס)/.test(ul)) return 'כוס';
+      if (/^(?:כפות|כף)/.test(ul)) return 'כף';
+      if (/^(?:כפיות|כפית)/.test(ul)) return 'כפית';
+      if (/^(?:חבילות|חבילה|שרוול)/.test(ul)) return 'חבילה';
+      if (/^(?:מיכלים|מיכל)/.test(ul)) return 'מיכל';
+      if (/^(?:גביעים|גביע)/.test(ul)) return 'גביע';
+      if (/^(?:שקיות|שקית)/.test(ul)) return 'שקית';
+      if (/^(?:קופסאות|קופסה)/.test(ul)) return 'קופסה';
+      if (/^(?:פחיות|פחית)/.test(ul)) return 'פחית';
+      if (/^(?:שיניים|שיני|שן)/.test(ul)) return 'שן';
+      if (/^(?:קמצוץ|קורט)/.test(ul)) return 'קמצוץ';
+      if (/לפי הטעם|לפי הצורך|לטיגון|להברשה|לבחירה|לטופ|מעט|קצת/.test(ul)) return 'לפי הטעם';
+      if (/^(?:יח'|יחידות|יחידה|בינוני|בינוניים|גדול|גדולים|קטן|קטנים|שלם|פרוסות|פרוסה)/.test(ul)) return 'יחידה';
+      return '';
+    }
+
+    // טבלת המרת צפיפות לגרמים לפי כוס מדידה אוניברסלית (240 מ"ל)
+    const GRAMS_DENSITY_TABLE = [
+      { re: /אבקת סוכר/, cup: 120, tbsp: 8, tsp: 3 },
+      { re: /סוכר וניל/, cup: 200, tbsp: 12, tsp: 4 },
+      { re: /סוכר חום/, cup: 220, tbsp: 14, tsp: 5 },
+      { re: /סוכר/, cup: 200, tbsp: 12.5, tsp: 4 },
+      { re: /קורנפלור|עמילן/, cup: 125, tbsp: 8, tsp: 3 },
+      { re: /קקאו/, cup: 100, tbsp: 7, tsp: 2.5 },
+      { re: /קמח שקדים|שקדים טחונים/, cup: 100, tbsp: 7, tsp: 2.5 },
+      { re: /קמח/, cup: 140, tbsp: 10, tsp: 3.5 },
+      { re: /שמן/, cup: 200, tbsp: 12.5, tsp: 4 },
+      { re: /חמאה|מרגרינה|נטורינה/, cup: 225, tbsp: 14, tsp: 5 },
+      { re: /דבש|סילאן|מייפל|גלוקוזה|ריבת חלב|ריבה|ממרח|לוטוס|נוטלה|חמאת בוטנים|רסק עגבניות/, cup: 320, tbsp: 20, tsp: 7 },
+      { re: /טריאקי|צ'?ילי|קטשופ|מיונז|חרדל/, cup: 260, tbsp: 16, tsp: 5 },
+      { re: /שוקולד צ'?יפס|נטיפי שוקולד|שוקולד/, cup: 170, tbsp: 11, tsp: 4 },
+      { re: /פודינג/, cup: 130, tbsp: 10, tsp: 3.5 },
+      { re: /פירורי לחם|ביסקוויט|פתי בר/, cup: 110, tbsp: 7, tsp: 2.5 },
+      { re: /קוקוס/, cup: 85, tbsp: 6, tsp: 2 },
+      { re: /פקאן|אגוז|שקד|פיסטוק|בוטנ/, cup: 110, tbsp: 7, tsp: 2.5 },
+      { re: /שומשום/, cup: 140, tbsp: 9, tsp: 3 },
+      { re: /שיבולת שועל|קוואקר/, cup: 90, tbsp: 6, tsp: 2 },
+      { re: /אורז|קוסקוס|סולת|בורגול/, cup: 190, tbsp: 12, tsp: 4 },
+      { re: /שמרים/, cup: 150, tbsp: 10, tsp: 3.5 },
+      { re: /אבקת אפיי|סודה לשתיי/, cup: 180, tbsp: 12, tsp: 4 },
+      { re: /מלח/, cup: 270, tbsp: 18, tsp: 6 },
+      { re: /נס קפה|אבקת קפה|קפה|פפריקה|פלפל|כמון|כורכום|קינמון|תבלין|גריל|בהרט|שום גבישי|אבקת שום|זעתר|אורגנו/, cup: 110, tbsp: 7, tsp: 2.5 },
+      { re: /שמנת|חלב|מים|מיץ|יין|חומץ|סויה|יוגורט|גבינה|רוויון|תמצית וניל|רוטב/, cup: 240, tbsp: 15, tsp: 5 }
+    ];
+
+    function roundGramsClean(g) {
+      if (!Number.isFinite(g) || g <= 0) return 0;
+      if (g < 10) return Math.round(g * 2) / 2;
+      if (g < 50) return Math.round(g);
+      return Math.round(g / 5) * 5;
+    }
+
+    function convertIngredientToGrams(ing) {
+      if (!ing) return ing;
+      const name = String(ing.name || '').trim();
+      const rawAmount = String(ing.amount || '').trim();
+      const rawUnit = String(ing.unit || '').trim();
+      const stdUnit = normalizeToStandardUnit(rawUnit);
+      const sec = String(ing.section || '').trim();
+      const baseOut = { name, amount: rawAmount, unit: stdUnit, ...(sec ? { section: sec } : {}) };
+
+      // 1. אם כבר יש משקל מדויק בסוגריים בתוך היחידה הישנה (למשל "כוס (200 ג')")
+      const parenWeight = rawUnit.match(/\((\d+(?:\.\d+)?)\s*(?:גרם|ג'|גר')\)/);
+      if (parenWeight) {
+        const gVal = parseFloat(parenWeight[1]);
+        if (gVal > 0) {
+          return { ...baseOut, amount: formatScaledNum(gVal), unit: 'גרם', converted: true };
+        }
+      }
+
+      // 2. אם כבר בגרם או ק"ג -> נשאר נקי
+      if (stdUnit === 'גרם' || stdUnit === 'ק"ג') return { ...baseOut, converted: false };
+
+      const num = parseAmountNumber(rawAmount);
+      if (!(num > 0)) return { ...baseOut, converted: false };
+
+      // 3. המרת מ"ל / ליטר של נוזלים לגרמים
+      if (stdUnit === 'מ"ל' || stdUnit === 'ליטר') {
+        const totalMl = stdUnit === 'ליטר' ? num * 1000 : num;
+        const density = GRAMS_DENSITY_TABLE.find(d => d.re.test(name));
+        const ratio = density ? (density.cup / 240) : 1;
+        const grams = roundGramsClean(totalMl * ratio);
+        if (grams > 0) {
+          return { ...baseOut, amount: formatScaledNum(grams), unit: 'גרם', converted: true };
+        }
+      }
+
+      // 4. המרת כוס / כף / כפית -> גרם לפי טבלת הצפיפות
+      if (stdUnit === 'כוס' || stdUnit === 'כף' || stdUnit === 'כפית') {
+        const density = GRAMS_DENSITY_TABLE.find(d => d.re.test(name));
+        if (density) {
+          const perUnit = stdUnit === 'כוס' ? density.cup : (stdUnit === 'כף' ? density.tbsp : density.tsp);
+          const grams = roundGramsClean(num * perUnit);
+          if (grams > 0) {
+            return { ...baseOut, amount: formatScaledNum(grams), unit: 'גרם', converted: true };
+          }
+        }
+      }
+
+      return { ...baseOut, converted: false };
+    }
+
+    function recipeHasConvertibleUnits(recipe) {
+      return (recipe?.ingredients || []).some(ing => {
+        const conv = convertIngredientToGrams(ing);
+        return Boolean(conv?.converted) || (String(ing.unit || '').trim() !== normalizeToStandardUnit(ing.unit));
+      });
+    }
+
     function classifyUnit(unitStr) {
       const u = String(unitStr || '').trim();
       const ul = u.toLowerCase();
       if (!u) return { kind: 'unit', factor: 1, label: '' };
-      if (/^(?:ק"ג|קילו|קילוגרם|kg)\b/.test(ul)) return { kind: 'g', factor: 1000, label: 'גרם' };
-      if (/^(?:גרם|גר'|ג'|g|gr)\b/.test(ul)) return { kind: 'g', factor: 1, label: 'גרם' };
-      if (/^(?:ליטר|ל'|l)\b/.test(ul)) return { kind: 'ml', factor: 1000, label: 'מ"ל' };
-      if (/^(?:מ"ל|מל|ml)\b/.test(ul)) return { kind: 'ml', factor: 1, label: 'מ"ל' };
+      if (/^(?:ק"ג|קילו|קילוגרם|kg)(?:$|\s|[,(])/.test(ul)) return { kind: 'g', factor: 1000, label: 'גרם' };
+      if (/^(?:גרם|גר'|ג'|g|gr)(?:$|\s|[,(])/.test(ul)) return { kind: 'g', factor: 1, label: 'גרם' };
+      if (/^(?:ליטר|ל'|l)(?:$|\s|[,(])/.test(ul)) return { kind: 'ml', factor: 1000, label: 'מ"ל' };
+      if (/^(?:מ"ל|מל|ml)(?:$|\s|[,(])/.test(ul)) return { kind: 'ml', factor: 1, label: 'מ"ל' };
       if (/^(?:חבילה|חבילות|מיכל|מיכלים|גביע|גביעים|שקית|שקיות|קופסה|קופסאות|פחית|פחיות|בקבוק|בקבוקים|שרוול|צנצנת)/.test(ul)) {
         return { kind: 'pack', factor: 1, label: u.split(/\s+/)[0] };
       }
       if (/^(?:כוסות|כוס)/.test(ul)) return { kind: 'cup', factor: 1, label: 'כוסות' };
       if (/^(?:כפות|כף)/.test(ul)) return { kind: 'tbsp', factor: 1, label: 'כפות' };
       if (/^(?:כפיות|כפית)/.test(ul)) return { kind: 'tsp', factor: 1, label: 'כפיות' };
-      if (/^(?:יח'|יחידות|יחידה|בינוני|בינוניים|גדול|גדולים|קטן|קטנים|שלם)/.test(ul)) return { kind: 'unit', factor: 1, label: 'יח\'' };
-      // בדיקה אם יש בסוגריים גרם או מ"ל למשל: "כוס (200 ג')" או "½ פחית"
+      if (/^(?:יח'|יחידות|יחידה|בינוני|בינוניים|גדול|גדולים|קטן|קטנים|שלם|שן|שיניים|שיני)/.test(ul)) return { kind: 'unit', factor: 1, label: 'יח\'' };
       const mParenG = ul.match(/(\d+(?:\.\d+)?)\s*(?:גרם|ג')/);
       if (mParenG) return { kind: 'g', factor: parseFloat(mParenG[1]), label: 'גרם' };
       return { kind: 'other', factor: 1, label: u };
@@ -1447,8 +1647,11 @@
 
       entries.forEach(e => {
         const mult = Number(e.multiplier) || 1;
-        const num = parseAmountNumber(e.amount);
-        const uInfo = classifyUnit(e.unit);
+        const conv = convertIngredientToGrams({ name: displayName, amount: e.amount, unit: e.unit });
+        const useAmt = conv.converted ? conv.amount : e.amount;
+        const useUnit = conv.converted ? conv.unit : e.unit;
+        const num = parseAmountNumber(useAmt);
+        const uInfo = classifyUnit(useUnit);
         if (num !== null && num > 0) {
           const scaled = num * mult;
           if (uInfo.kind === 'g') sumG += scaled * uInfo.factor;
@@ -1458,9 +1661,9 @@
           else if (uInfo.kind === 'cup') sumCup += scaled;
           else if (uInfo.kind === 'tbsp') sumTbsp += scaled;
           else if (uInfo.kind === 'tsp') sumTsp += scaled;
-          else otherTexts.push(`${formatScaledNum(scaled)} ${e.unit || ''}`.trim());
-        } else if (e.amount || e.unit) {
-          otherTexts.push([scaleAmountText(e.amount, mult), e.unit].filter(Boolean).join(' ').trim());
+          else otherTexts.push(`${formatScaledNum(scaled)} ${useUnit || ''}`.trim());
+        } else if (useAmt || useUnit) {
+          otherTexts.push([scaleAmountText(useAmt, mult), useUnit].filter(Boolean).join(' ').trim());
         }
       });
 
@@ -3000,7 +3203,7 @@
       return groups;
     }
 
-    function renderRecipeIngredientsListHtml(ingredients, multiplier) {
+    function renderRecipeIngredientsListHtml(ingredients, multiplier, showGrams = true) {
       if (!ingredients?.length) return `<p class="text-xs text-slate-400">אין מצרכים רשומים</p>`;
       const groups = groupBySectionPreserveOrder(ingredients);
       const hasAnySection = groups.some(g => g.section);
@@ -3009,10 +3212,13 @@
           ${hasAnySection && g.section ? `<div class="text-xs font-extrabold text-teal-900 bg-teal-50/90 border border-teal-200/80 px-3 py-1 rounded-xl inline-block mt-1">📌 ${esc(g.section)}</div>` : ''}
           <ul class="space-y-1.5">
             ${g.items.map(({ item: i }) => {
-              const scaledAmt = scaleAmountText(i.amount, multiplier);
-              const qtyText = [scaledAmt, i.unit].filter(Boolean).join(' ');
-              const isScaled = Math.abs((Number(multiplier) || 1) - 1) >= 0.001 && scaledAmt && scaledAmt !== String(i.amount || '').trim();
-              return `<li class="flex items-center gap-2 text-sm bg-slate-50 border border-slate-100 rounded-xl px-3 py-2"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0"></span><span class="font-bold text-slate-900">${esc(i.name)}</span>${qtyText ? `<span class="text-xs font-semibold ${isScaled ? 'text-purple-700 bg-purple-50 px-2 py-0.5 rounded-lg' : 'text-purple-800'} mr-auto">${esc(qtyText)}</span>` : ''}</li>`;
+              const displayItem = showGrams ? convertIngredientToGrams(i) : i;
+              const scaledAmt = scaleAmountText(displayItem.amount, multiplier);
+              const unitTxt = showGrams ? displayItem.unit : (i.unit || '');
+              const qtyText = [scaledAmt, unitTxt].filter(Boolean).join(' ');
+              const isScaled = Math.abs((Number(multiplier) || 1) - 1) >= 0.001 && scaledAmt && scaledAmt !== String(displayItem.amount || '').trim();
+              const wasConv = Boolean(showGrams && displayItem.converted);
+              return `<li class="flex items-center gap-2 text-sm bg-slate-50 border border-slate-100 rounded-xl px-3 py-2"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0"></span><span class="font-bold text-slate-900">${esc(i.name)}</span>${qtyText ? `<span class="text-xs font-semibold ${isScaled ? 'text-purple-700 bg-purple-50 px-2 py-0.5 rounded-lg' : (wasConv ? 'text-teal-800 bg-teal-50 px-2 py-0.5 rounded-lg' : 'text-purple-800')} mr-auto">${esc(qtyText)}</span>` : ''}</li>`;
             }).join('')}
           </ul>
         </div>
@@ -3048,7 +3254,7 @@
       const r = state.recipes.find(x => x.id === state.recipeViewModal.recipeId);
       if (!r) return;
       const ingBox = document.getElementById('rm-ings-container');
-      if (ingBox) ingBox.innerHTML = renderRecipeIngredientsListHtml(r.ingredients || [], state.recipeViewModal.multiplier);
+      if (ingBox) ingBox.innerHTML = renderRecipeIngredientsListHtml(r.ingredients || [], state.recipeViewModal.multiplier, state.recipeViewModal.showGrams);
       const inp = document.getElementById('rm-mult-input');
       if (inp && document.activeElement !== inp) inp.value = formatScaledNum(state.recipeViewModal.multiplier);
       const noteEl = document.getElementById('rm-mult-active-banner');
@@ -3059,15 +3265,45 @@
       }
     };
 
+    window.toggleRecipeModalGrams = () => {
+      state.recipeViewModal.showGrams = !state.recipeViewModal.showGrams;
+      const r = state.recipes.find(x => x.id === state.recipeViewModal.recipeId);
+      if (!r) return;
+      const ingBox = document.getElementById('rm-ings-container');
+      if (ingBox) ingBox.innerHTML = renderRecipeIngredientsListHtml(r.ingredients || [], state.recipeViewModal.multiplier, state.recipeViewModal.showGrams);
+      const btn = document.getElementById('btn-rm-grams-toggle');
+      if (btn) {
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${state.recipeViewModal.showGrams ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-600 border-slate-200'}`;
+        btn.textContent = state.recipeViewModal.showGrams ? '⚖️ מוצג בגרמים' : '☕ הצג בגרמים';
+      }
+    };
+
+    window.saveRecipeConvertedToGrams = async (recipeId) => {
+      const r = state.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      let changedCount = 0;
+      const nextIngs = (r.ingredients || []).map(ing => {
+        const c = convertIngredientToGrams(ing);
+        if (c.converted || String(ing.unit || '').trim() !== c.unit) changedCount++;
+        const out = { name: c.name, amount: c.amount, unit: c.unit };
+        if (c.section) out.section = c.section;
+        return out;
+      });
+      await updateDoc(doc(db, 'kitchen_recipes', recipeId), { ingredients: nextIngs, updatedAt: Date.now() });
+      showToast(`המתכון נשמר קבוע בגרמים ויחידות אחידות (${changedCount} מצרכים עודכנו) ⚖️`, 'success', 3500);
+      setTimeout(() => window.openRecipeModal(recipeId, state.recipeViewModal.multiplier), 150);
+    };
+
     window.openRecipeModal = (recipeId, initialMultiplier = null) => {
       window.clearRecipeSearch();
       const r = state.recipes.find(x => x.id === recipeId);
       if (!r) return;
       const mult = Number(initialMultiplier) > 0 ? Math.round(Number(initialMultiplier) * 100) / 100 : 1;
-      state.recipeViewModal = { recipeId: r.id, multiplier: mult };
+      state.recipeViewModal = { recipeId: r.id, multiplier: mult, showGrams: true };
+      const canConvert = recipeHasConvertibleUnits(r);
 
       const tagsHtml = (r.tags || []).map(t => `<span class="bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-bold px-2 py-0.5 rounded-full">#${esc(t)}</span>`).join('');
-      const ingsHtml = renderRecipeIngredientsListHtml(r.ingredients || [], mult);
+      const ingsHtml = renderRecipeIngredientsListHtml(r.ingredients || [], mult, true);
       const stepsHtml = renderRecipeStepsListHtml(r.id, r.steps || []);
       const followUpsHtml = (r.followUpActions || []).length
         ? `<div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 space-y-1.5">
@@ -3105,7 +3341,16 @@
             <button onclick="addCurrentRecipeModalToPrep()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm">🕯️ הוסף להכנות לשבת</button>
           </div>
           ${followUpsHtml}
-          <div class="space-y-2"><h4 class="text-xs font-black text-slate-500">מצרכים</h4><div id="rm-ings-container" class="space-y-2.5">${ingsHtml}</div></div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h4 class="text-xs font-black text-slate-500">מצרכים</h4>
+              <div class="flex items-center gap-1.5">
+                ${canConvert ? `<button type="button" id="btn-rm-grams-toggle" onclick="toggleRecipeModalGrams()" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition bg-teal-600 text-white border-teal-600">⚖️ מוצג בגרמים</button>` : ''}
+                ${canConvert ? `<button type="button" onclick="saveRecipeConvertedToGrams('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">💾 שמור בגרמים</button>` : ''}
+              </div>
+            </div>
+            <div id="rm-ings-container" class="space-y-2.5">${ingsHtml}</div>
+          </div>
           <div class="space-y-2"><h4 class="text-xs font-black text-slate-500">אופן ההכנה</h4><div class="space-y-2.5">${stepsHtml}</div></div>
           ${r.notes ? `<div class="bg-teal-50 border border-teal-200 rounded-xl p-3 text-xs text-teal-900"><b>הערות:</b> ${esc(r.notes)}</div>` : ''}
           <div class="flex gap-2 pt-2 border-t border-slate-100">
@@ -3143,7 +3388,7 @@
     };
 
     function buildIngFormRowsHtml(ingredients) {
-      const list = ingredients?.length ? ingredients : [{ name: '', amount: '', unit: '', section: '' }];
+      const list = ingredients?.length ? ingredients : [{ name: '', amount: '', unit: 'גרם', section: '' }];
       let lastSec = '';
       const out = [];
       list.forEach(ing => {
@@ -3329,7 +3574,7 @@
 
     window.openRecipeFormModal = (recipeId = null, prefill = null) => {
       const existing = recipeId ? state.recipes.find(x => x.id === recipeId) : null;
-      const data = prefill || existing || { id: null, title: '', category: 'סלטים', tags: [], prepTime: '', notes: '', imageUrl: '', ingredients: [{ name: '', amount: '', unit: '', section: '' }], steps: [{ text: '', timerMinutes: 0, section: '' }], followUpActions: [] };
+      const data = prefill || existing || { id: null, title: '', category: 'סלטים', tags: [], prepTime: '', notes: '', imageUrl: '', ingredients: [{ name: '', amount: '', unit: 'גרם', section: '' }], steps: [{ text: '', timerMinutes: 0, section: '' }], followUpActions: [] };
       state.recipeFormImageUrl = data.imageUrl || '';
       state.recipeFormTags = [...new Set((data.tags || []).map(t => String(t || '').trim().replace(/^#/, '')).filter(Boolean))];
       const catOpts = RECIPE_CATEGORIES.map(c => `<option value="${c}" ${(data.category || 'כללי') === c ? 'selected' : ''}>${c}</option>`).join('');
@@ -3368,12 +3613,13 @@
             </div>
           </div>
 
-          <!-- מצרכים (כולל הפרדה לחלקים / שכבות) -->
+          <!-- מצרכים (כולל הפרדה לחלקים / שכבות + יחידות קבועות + המרה לגרמים) -->
           <div class="space-y-2">
-            <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center justify-between gap-1 flex-wrap">
               <label class="text-xs font-extrabold text-slate-700">מצרכים</label>
-              <div class="flex gap-1">
-                <button type="button" onclick="addRecipeIngredientSectionRow()" class="text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-1 rounded-lg">+ כותרת חלק</button>
+              <div class="flex gap-1 flex-wrap">
+                <button type="button" onclick="convertFormIngredientsToGrams()" class="text-[11px] font-extrabold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-1 rounded-lg transition">⚖️ המר לגרמים</button>
+                <button type="button" onclick="addRecipeIngredientSectionRow()" class="text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-1 rounded-lg">+ חלק</button>
                 <button type="button" onclick="addRecipeIngredientRow()" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-1 rounded-lg">+ מצרך</button>
               </div>
             </div>
@@ -3434,9 +3680,36 @@
       if (img) img.src = '';
     };
 
-    function renderIngInputRow(ing = { name: '', amount: '', unit: '' }) {
-      return `<div class="rf-ing-row flex gap-1.5 items-center"><input type="text" placeholder="שם מצרך" value="${esc(ing.name || '')}" class="rf-ing-name flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs"><input type="text" placeholder="כמות" value="${esc(ing.amount || '')}" class="rf-ing-amount w-14 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-center"><input type="text" placeholder="יחידה" value="${esc(ing.unit || '')}" class="rf-ing-unit w-16 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs"><button type="button" onclick="this.parentElement.remove()" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold shrink-0">✕</button></div>`;
+    function renderUnitSelectOptions(selectedUnit) {
+      const normalized = normalizeToStandardUnit(selectedUnit);
+      return RECIPE_UNITS.map(u => `<option value="${esc(u)}" ${u === normalized ? 'selected' : ''}>${u ? esc(u) : 'ללא'}</option>`).join('');
     }
+
+    function renderIngInputRow(ing = { name: '', amount: '', unit: 'גרם' }) {
+      const uVal = ing.unit !== undefined ? ing.unit : 'גרם';
+      return `<div class="rf-ing-row flex gap-1.5 items-center"><input type="text" placeholder="שם מצרך" value="${esc(ing.name || '')}" class="rf-ing-name flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs"><input type="text" placeholder="כמות" value="${esc(ing.amount || '')}" class="rf-ing-amount w-14 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-center" dir="ltr"><select class="rf-ing-unit w-[76px] bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1.5 text-xs font-bold text-slate-700 shrink-0">${renderUnitSelectOptions(uVal)}</select><button type="button" onclick="this.parentElement.remove()" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold shrink-0">✕</button></div>`;
+    }
+
+    window.convertFormIngredientsToGrams = () => {
+      let count = 0;
+      document.querySelectorAll('#rf-ings-list .rf-ing-row').forEach(row => {
+        const nameEl = row.querySelector('.rf-ing-name');
+        const amtEl = row.querySelector('.rf-ing-amount');
+        const unitEl = row.querySelector('.rf-ing-unit');
+        if (!nameEl || !amtEl || !unitEl) return;
+        const conv = convertIngredientToGrams({
+          name: nameEl.value.trim(),
+          amount: amtEl.value.trim(),
+          unit: unitEl.value
+        });
+        if (conv.converted) {
+          amtEl.value = conv.amount;
+          unitEl.value = conv.unit;
+          count++;
+        }
+      });
+      showToast(count ? `הומרו ${count} מצרכים לגרמים! ⚖️` : 'כל המצרכים שניתנים להמרה כבר בגרמים.', count ? 'success' : 'info');
+    };
 
     function renderStepInputRow(step = { text: '', timerMinutes: 0 }) {
       return `<div class="rf-step-row bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1.5"><div class="flex gap-1.5 items-start"><textarea rows="2" placeholder="תיאור השלב..." class="rf-step-text flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">${esc(step.text || '')}</textarea><button type="button" onclick="this.closest('.rf-step-row').remove()" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold shrink-0">✕</button></div><div class="flex items-center gap-2 text-[11px] text-slate-600"><span>⏱️ טיימר לשלב (דק'):</span><input type="number" min="0" value="${Number(step.timerMinutes) || ''}" placeholder="0" class="rf-step-timer w-16 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-center" dir="ltr"></div></div>`;
@@ -3468,7 +3741,7 @@
             ingredients.push({
               name,
               amount: (el.querySelector('.rf-ing-amount')?.value || '').trim(),
-              unit: (el.querySelector('.rf-ing-unit')?.value || '').trim(),
+              unit: normalizeToStandardUnit(el.querySelector('.rf-ing-unit')?.value || ''),
               ...(curIngSec ? { section: curIngSec } : {})
             });
           }
@@ -3827,14 +4100,16 @@
 
         const sourceUrl = ytInfo?.url || webInfo?.url || '';
         const existingTagsHint = getAllTagsForPicker().join(', ');
+        const allowedUnitsStr = RECIPE_UNITS.filter(Boolean).join(' | ');
         const prompt = `אתה עוזר מטבח חכם. הפוך את המתכון הבא ל-JSON תקני בלבד בעברית במבנה:
-{"title":"שם מתכון ברור","category":"בחר בדיוק אחד מ: ${RECIPE_CATEGORIES.join(' | ')}","tags":["3-5 תיוגים קצרים בעברית בלי # — העדף תיוגים קיימים"],"prepTime":"זמן הכנה","ingredients":[{"name":"שם מוצר שלם ונקי לקנייה","amount":"כמות","unit":"יחידה","section":"שם חלק אם יש שכבות למשל לבצק/לקצפת אחרת ריק"}],"steps":[{"text":"שלב ברור","timerMinutes":0,"section":"שם חלק אם יש שכבות אחרת ריק"}],"notes":"טיפים חשובים${sourceUrl ? ' + קישור למקור' : ''}"}
-כללים:
-1. אם בשלב מופיע זמן אפייה/בישול/התפחה בדקות, שים את המספר ב-timerMinutes (אחרת 0).
-2. הפרד נקי בין שם המצרך לכמות.
-3. אם המתכון מורכב מכמה חלקים/שכבות (למשל בצק + קצפת + ציפוי), מלא את השדה section במצרכים ובשלבים בהתאם.
-4. העדף תיוגים מתוך הרשימה הקיימת: ${existingTagsHint}
-5. התעלם מתפריטים, תגובות, פרסומות וטקסטים לא קשורים — חלץ רק מצרכים ושלבי הכנה מדויקים בעברית.
+{"title":"שם מתכון ברור","category":"בחר בדיוק אחד מ: ${RECIPE_CATEGORIES.join(' | ')}","tags":["3-5 תיוגים קצרים בעברית בלי # — העדף תיוגים קיימים"],"prepTime":"זמן הכנה","ingredients":[{"name":"שם מוצר שלם ונקי לקנייה","amount":"מספר נקי בלבד","unit":"אך ורק מהרשימה הסגורה","section":"שם חלק אם יש שכבות למשל לבצק/לקצפת אחרת ריק"}],"steps":[{"text":"שלב ברור","timerMinutes":0,"section":"שם חלק אם יש שכבות אחרת ריק"}],"notes":"טיפים חשובים${sourceUrl ? ' + קישור למקור' : ''}"}
+כללים מחייבים:
+1. השדה unit חייב להיות אך ורק אחד מהערכים הבאים (או מחרוזת ריקה): ${allowedUnitsStr}
+2. המר מראש כוסות, כפות, כפיות ומ"ל של נוזלים ל-"גרם" (לפי כוס מדידה 240 מ"ל: קמח=140, סוכר=200, שמן=200, מים/חלב/שמנת=240, חמאה=225, דבש/סילאן=320) בכל מצרך שבו ניתן לשקול בגרמים! רק ביצים ("יחידה"), שיני שום ("שן"), אריזות שלמות ("חבילה"/"מיכל"/"גביע") או "קמצוץ"/"לפי הטעם" יישארו ביחידה שלהם.
+3. אם בשלב מופיע זמן אפייה/בישול/התפחה בדקות, שים את המספר ב-timerMinutes (אחרת 0).
+4. אם המתכון מורכב מכמה חלקים/שכבות (למשל בצק + קצפת + ציפוי), מלא את השדה section במצרכים ובשלבים בהתאם.
+5. העדף תיוגים מתוך הרשימה הקיימת: ${existingTagsHint}
+6. התעלם מתפריטים, תגובות, פרסומות וטקסטים לא קשורים — חלץ רק מצרכים ושלבי הכנה מדויקים בעברית.
 ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
 
         const parts = [{ text: prompt }];
@@ -3897,7 +4172,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
           const sr = wInfo?.structuredRecipe;
           if (!sr) return null;
           const title = sr.name || wInfo.title || 'מתכון מהאתר';
-          const ingredients = (sr.ingredients || []).map(parseIngredientLine).filter(x => x.name);
+          const ingredients = (sr.ingredients || []).map(parseIngredientLine).filter(x => x.name).map(ing => { const c = convertIngredientToGrams(ing); return { name: c.name, amount: c.amount, unit: c.unit }; });
           const steps = (sr.steps || []).map(rawTxt => {
             const s = String(rawTxt || '');
             const secIdx = s.indexOf(':: ');
@@ -4058,7 +4333,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
           prepTime: parsed.prepTime || '',
           notes: notesWithSrc,
           imageUrl: state.aiImageDataUrl || ytInfo?.thumbnail || webInfo?.image || '',
-          ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients : [],
+          ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients.map(ing => { const c = convertIngredientToGrams(ing); return { name: c.name, amount: c.amount, unit: c.unit, ...(c.section ? { section: c.section } : {}) }; }) : [],
           steps: Array.isArray(parsed.steps) ? parsed.steps : []
         });
         showToast('המתכון פוענח! עברו עליו ולחצו "שמור מתכון".', 'success', 4000);
@@ -4709,6 +4984,50 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       inp.value = ''; renderSettingsTab();
     };
     window.removePantryItem = async (idx) => { state.kitchenSettings.pantryItems.splice(idx, 1); await setDoc(doc(db, 'kitchen_meta', 'settings'), state.kitchenSettings); renderSettingsTab(); };
+
+    window.convertAllExistingRecipesToGrams = async () => {
+      if (!state.recipes.length) return showToast('אין מתכונים להמרה', 'info');
+      if (!confirm('להמיר את כל המתכונים הקיימים בענן לגרמים (לפי כוס 240 מ"ל) וליחידות מהרשימה הסגורה?')) return;
+      const btn = document.getElementById('btn-bulk-grams');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ ממיר מתכונים...'; }
+      try {
+        const batch = writeBatch(db);
+        const now = Date.now();
+        let recipesUpdated = 0;
+        let ingsUpdated = 0;
+
+        state.recipes.forEach(r => {
+          let recChanged = false;
+          const nextIngs = (r.ingredients || []).map(ing => {
+            const c = convertIngredientToGrams(ing);
+            const origUnit = String(ing.unit || '').trim();
+            const origAmt = String(ing.amount || '').trim();
+            if (c.converted || origUnit !== c.unit || origAmt !== c.amount) {
+              recChanged = true;
+              ingsUpdated++;
+            }
+            const out = { name: c.name, amount: c.amount, unit: c.unit };
+            if (c.section) out.section = c.section;
+            return out;
+          });
+          if (recChanged) {
+            batch.update(doc(db, 'kitchen_recipes', r.id), { ingredients: nextIngs, updatedAt: now });
+            recipesUpdated++;
+          }
+        });
+
+        if (!recipesUpdated) {
+          showToast('כל המתכונים שלך כבר בגרמים וביחידות תקינות! ✅', 'info', 3500);
+        } else {
+          await batch.commit();
+          showToast(`הומרו ${ingsUpdated} מצרכים ב-${recipesUpdated} מתכונים לגרמים! ⚖️`, 'success', 4500);
+        }
+      } catch (err) {
+        showToast(`שגיאה בהמרה: ${err.message}`, 'error', 4500);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '⚖️ המר ושמור את כל המתכונים הקיימים בגרמים'; }
+      }
+    };
 
     document.getElementById('recipe-search')?.addEventListener('input', () => renderRecipesTab());
     document.getElementById('recipe-search-clear')?.addEventListener('click', () => { document.getElementById('recipe-search').value = ''; renderRecipesTab(); });
