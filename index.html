@@ -76,7 +76,7 @@
       <div class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-teal-500 via-cyan-600 to-purple-600 text-white flex items-center justify-center text-3xl shadow-lg animate-pulse">🍲</div>
       <div class="space-y-1">
         <div class="text-lg font-black text-slate-900">המטבח שלנו לשבת</div>
-        <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען גרסה v1.9...</div>
+        <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען גרסה v2.0...</div>
       </div>
       <div id="boot-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-3 text-xs text-right break-words"></div>
       <button id="boot-reset-btn" type="button" onclick="window.__hardResetAppCache()" class="hidden w-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold py-2.5 px-4 rounded-xl shadow-sm transition">🔄 רענן ונקה מטמון</button>
@@ -424,7 +424,7 @@
               <span>✨</span>
               <span>ייבוא AI / קישור</span>
             </button>
-            <button onclick="openRecipeFormModal()" class="bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-extrabold py-2.5 px-3 rounded-xl transition">+ מתכון חדש ידנית</button>
+            <button onclick="openQuickRecipeStep1Modal()" class="bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-extrabold py-2.5 px-3 rounded-xl transition">+ מתכון חדש</button>
           </div>
 
           <!-- פילטר קטגוריות -->
@@ -736,7 +736,7 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, arrayUnion
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v1.9';
+    const APP_VERSION = 'v2.0';
 
     const RECIPE_UNITS = [
       'גרם', 'ק"ג', 'מ"ל', 'ליטר', 'יחידה',
@@ -745,16 +745,7 @@
       'קמצוץ', 'לפי הטעם', ''
     ];
 
-    const DEFAULT_REGULAR_SHABBAT_MENU = [
-      { id: 'reg_1', title: 'דג בדבש וחרדל', category: 'דגים', recipeId: null, multiplier: 1 },
-      { id: 'reg_2', title: 'מרק עוף', category: 'מרקים', recipeId: null, multiplier: 1 },
-      { id: 'reg_3', title: 'פרגיות ביין וסילאן', category: 'עיקריות ותוספות', recipeId: null, multiplier: 1 },
-      { id: 'reg_4', title: 'תפוחי אדמה בתנור', category: 'עיקריות ותוספות', recipeId: null, multiplier: 1 },
-      { id: 'reg_5', title: 'שניצלים', category: 'עיקריות ותוספות', recipeId: null, multiplier: 1 },
-      { id: 'reg_6', title: 'אורז', category: 'עיקריות ותוספות', recipeId: null, multiplier: 1 },
-      { id: 'reg_7', title: 'קוגל תפוחי אדמה', category: 'עיקריות ותוספות', recipeId: null, multiplier: 1 },
-      { id: 'reg_8', title: 'עוגת גבינה', category: 'עוגות וקינוחים', recipeId: null, multiplier: 1 }
-    ];
+    const DEFAULT_REGULAR_SHABBAT_MENU = [];
     const PRIMARY_GEMINI_MODEL = 'gemini-flash-latest';
     const FALLBACK_GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
     const NICKNAME_STORAGE = 'nr_shopping_nickname';
@@ -1031,7 +1022,7 @@
 
     function primeAlarmAudio() {
       unlockAudioContext();
-      if (alarmAudioUnlocked) return;
+      if (alarmAudioUnlocked || alarmAudioActive) return;
       const el = document.getElementById('timer-alarm-audio');
       if (!el) return;
       try {
@@ -1040,6 +1031,17 @@
         const p = el.play();
         if (p && typeof p.then === 'function') {
           p.then(() => {
+            if (alarmAudioActive) {
+              // הצלצול כבר הופעל במקביל — לא עוצרים! עוברים מיד לרינגטון בקול מלא
+              el.muted = false;
+              el.volume = 1.0;
+              const ringUrl = getPhoneRingtoneWavUrl();
+              if (el.src !== ringUrl) el.src = ringUrl;
+              el.loop = true;
+              el.play().catch(() => {});
+              alarmAudioUnlocked = true;
+              return;
+            }
             el.pause();
             el.currentTime = 0;
             el.muted = false;
@@ -1053,11 +1055,15 @@
     }
 
     document.addEventListener('pointerdown', () => {
-      primeAlarmAudio();
+      if (!alarmAudioActive) primeAlarmAudio();
       // אם הצלצול פעיל אך הדפדפן חסם השמעה אוטומטית — הפעל מיד עם ההקשה הראשונה
       if (alarmAudioActive) {
+        unlockAudioContext();
         const el = document.getElementById('timer-alarm-audio');
-        if (el && el.paused) {
+        if (el && (el.paused || el.ended)) {
+          const ringUrl = getPhoneRingtoneWavUrl();
+          if (el.src !== ringUrl) el.src = ringUrl;
+          el.loop = true;
           el.volume = 1;
           el.muted = false;
           el.play().then(() => {
@@ -1073,7 +1079,7 @@
         if (!sharedAudioCtx || sharedAudioCtx.state !== 'running') return;
         const ctx = sharedAudioCtx;
         const now = ctx.currentTime;
-        [0.00, 0.65].forEach((offset) => {
+        [0.00, 0.70, 1.40].forEach((offset) => {
           const osc1 = ctx.createOscillator();
           const osc2 = ctx.createOscillator();
           const osc3 = ctx.createOscillator();
@@ -1149,50 +1155,84 @@
       } catch (e) {}
     }
 
+    let lastAlarmAudioTime = -1;
+    let alarmAudioEndedBound = false;
+
+    function ensureAlarmAudioPlaying() {
+      const el = document.getElementById('timer-alarm-audio');
+      const hintEl = document.getElementById('alarm-audio-unlock-hint');
+      if (!el) return false;
+
+      if (!alarmAudioEndedBound) {
+        alarmAudioEndedBound = true;
+        el.addEventListener('ended', () => {
+          if (!alarmAudioActive) return;
+          try { el.currentTime = 0; el.play().catch(() => {}); } catch (e) {}
+        });
+      }
+
+      const ringUrl = getPhoneRingtoneWavUrl();
+      if (el.src !== ringUrl) {
+        el.src = ringUrl;
+      }
+      el.loop = true;
+      el.muted = false;
+      el.volume = 1.0;
+
+      const stalled = !el.paused && !el.ended && lastAlarmAudioTime >= 0 && Math.abs(el.currentTime - lastAlarmAudioTime) < 0.02;
+      lastAlarmAudioTime = el.currentTime;
+
+      if (el.paused || el.ended || stalled) {
+        if (el.ended || stalled) {
+          try { el.currentTime = 0; } catch (e) {}
+        }
+        const p = el.play();
+        if (p && typeof p.catch === 'function') {
+          p.then(() => {
+            hintEl?.classList.add('hidden');
+          }).catch(() => {
+            playLoudPhoneRingWebAudio();
+            hintEl?.classList.remove('hidden');
+          });
+        }
+        return !stalled;
+      }
+      return true;
+    }
+
     function startContinuousAlarm(label = '') {
+      const wasActive = alarmAudioActive;
       alarmAudioActive = true;
       acquireAlarmWakeLock();
       updateAlarmMediaSession(true, label);
 
-      const el = document.getElementById('timer-alarm-audio');
-      const hintEl = document.getElementById('alarm-audio-unlock-hint');
-      if (el) {
-        const ringUrl = getPhoneRingtoneWavUrl();
-        if (el.src !== ringUrl) el.src = ringUrl;
-        el.loop = true;
-        el.muted = false;
-        el.volume = 1.0;
-        if (el.paused) {
-          const p = el.play();
-          if (p && typeof p.catch === 'function') {
-            p.then(() => {
-              hintEl?.classList.add('hidden');
-            }).catch(() => {
-              // גיבוי Web Audio + הצגת בקשת הקשה במקרה שהדפדפן חסם Autoplay
-              playLoudPhoneRingWebAudio();
-              hintEl?.classList.remove('hidden');
-            });
-          }
-        }
+      if (!wasActive) {
+        lastAlarmAudioTime = -1;
+        ensureAlarmAudioPlaying();
       }
 
       if (!alarmLoopId) {
         const pulse = () => {
+          if (!alarmAudioActive) return;
+          const ok = ensureAlarmAudioPlaying();
           const audioEl = document.getElementById('timer-alarm-audio');
-          if (!audioEl || audioEl.paused) {
+          if (!ok || !audioEl || audioEl.paused || audioEl.ended) {
             playLoudPhoneRingWebAudio();
           }
           if (navigator.vibrate) {
             try { navigator.vibrate([800, 250, 800, 250, 800]); } catch (e) {}
           }
         };
-        pulse();
+        if (navigator.vibrate) {
+          try { navigator.vibrate([800, 250, 800, 250, 800]); } catch (e) {}
+        }
         alarmLoopId = setInterval(pulse, 2600);
       }
     }
 
     function stopContinuousAlarm() {
       alarmAudioActive = false;
+      lastAlarmAudioTime = -1;
       if (alarmLoopId) {
         clearInterval(alarmLoopId);
         alarmLoopId = null;
@@ -1290,13 +1330,17 @@
 
     async function showTimerFinishedNotification(timer) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const opts = {
-        body: `${timer.label} — הזמן הסתיים! לחץ כדי לעצור את הצלצול`,
+      const title = `📞 הטיימר הסתיים: ${timer.label}`;
+      const baseOpts = {
+        body: `⏰ ${timer.label} — הזמן נגמר! לחץ "עצור צלצול" לכיבוי.`,
         icon: './icon-192.png', badge: './icon-192.png', dir: 'rtl',
         requireInteraction: true, renotify: true, silent: false,
         vibrate: [800, 250, 800, 250, 800],
         tag: `kitchen-timer-done-${timer.id}`,
-        data: { type: 'timer-done', label: timer.label },
+        data: { type: 'timer-done', label: timer.label }
+      };
+      const optsWithActions = {
+        ...baseOpts,
         actions: [
           { action: 'stop', title: '🔕 עצור צלצול' },
           { action: 'snooze2', title: '⏱️ +2 דקות' }
@@ -1304,13 +1348,24 @@
       };
       try {
         if ('serviceWorker' in navigator) {
-          const reg = await navigator.serviceWorker.getRegistration();
+          let reg = await navigator.serviceWorker.getRegistration();
+          if (!reg) {
+            reg = await Promise.race([
+              navigator.serviceWorker.ready,
+              new Promise(resolve => setTimeout(() => resolve(null), 1500))
+            ]);
+          }
           if (reg?.showNotification) {
-            await reg.showNotification(`📞 הטיימר הסתיים: ${timer.label}`, opts);
-            return;
+            try {
+              await reg.showNotification(title, optsWithActions);
+              return;
+            } catch (e) {
+              await reg.showNotification(title, baseOpts);
+              return;
+            }
           }
         }
-        new Notification(`📞 הטיימר הסתיים: ${timer.label}`, { body: opts.body, icon: opts.icon, dir: 'rtl', tag: opts.tag });
+        new Notification(title, { body: baseOpts.body, icon: baseOpts.icon, dir: 'rtl', tag: baseOpts.tag });
       } catch (e) {}
     }
 
@@ -1641,22 +1696,28 @@
       startContinuousAlarm(finishedList.map(t => t.label).join(' • '));
     }
 
-    window.testTimerRingtoneNow = () => {
-      primeAlarmAudio();
+    window.testTimerRingtoneNow = async () => {
+      unlockAudioContext();
       const testId = 'tmr_ring_test';
-      state.runningTimers = state.runningTimers.filter(t => t.id !== testId);
-      state.runningTimers.push({
+      const testTimer = {
         id: testId,
-        label: 'בדיקת צלצול טיימר (לחץ עצור)',
+        label: 'בדיקת צלצול טיימר (חלות בתנור)',
         totalMs: 1000,
         remainingMs: 0,
         endAt: Date.now(),
         paused: false,
         finished: true,
         isTestRing: true
-      });
+      };
+      state.runningTimers = state.runningTimers.filter(t => t.id !== testId);
+      state.runningTimers.push(testTimer);
       renderAlarmOverlay();
       renderFloatingTimers();
+      if ('Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission().catch(() => {});
+        updateDeviceNotificationUi();
+      }
+      await showTimerFinishedNotification(testTimer);
     };
 
     window.acknowledgeAllFinishedTimers = () => {
@@ -1846,7 +1907,7 @@
             manualOffsetMinutes: Number(d.manualOffsetMinutes) || 0,
             wishlistRemindersEnabled: d.wishlistRemindersEnabled !== false,
             wishlistRecipient: ['both', 'nachman', 'ruti'].includes(d.wishlistRecipient) ? d.wishlistRecipient : 'both',
-            regularShabbatMenu: Array.isArray(d.regularShabbatMenu) && d.regularShabbatMenu.length ? d.regularShabbatMenu : [...DEFAULT_REGULAR_SHABBAT_MENU],
+            regularShabbatMenu: Array.isArray(d.regularShabbatMenu) ? d.regularShabbatMenu : [],
             ingredientMappings: (d.ingredientMappings && typeof d.ingredientMappings === 'object') ? d.ingredientMappings : {}
           };
         }
@@ -3118,7 +3179,7 @@
       resetBox.classList.toggle('hidden', totalDishes === 0 && totalTasks === 0);
 
       if (!totalDishes) {
-        const regCount = (state.kitchenSettings.regularShabbatMenu || DEFAULT_REGULAR_SHABBAT_MENU).length;
+        const regCount = getValidRegularShabbatMenu().length;
         container.innerHTML = `
           <div class="bg-white rounded-2xl p-6 text-center border border-slate-200/80 shadow-sm space-y-3">
             <div class="text-4xl">🍲</div>
@@ -3131,7 +3192,7 @@
             <div class="pt-2 border-t border-slate-100 flex justify-center items-stretch">
               <button onclick="addRegularShabbatMenu()" class="bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-extrabold px-4 py-2.5 rounded-r-xl transition flex items-center gap-1.5">
                 <span>🏠</span>
-                <span>שבת רגילה בבית (${regCount} מנות)</span>
+                <span>${regCount ? `שבת רגילה בבית (${regCount} מתכונים)` : 'שבת רגילה בבית — בחר מתכונים'}</span>
               </button>
               <button onclick="openEditRegularShabbatModal()" title="ערוך תפריט קבוע" class="bg-amber-50/70 hover:bg-amber-100 border border-r-0 border-amber-200 text-amber-800 text-xs font-bold px-3 rounded-l-xl transition">✎</button>
             </div>
@@ -3226,54 +3287,94 @@
       showToast(`הכמות עודכנה ל-×${formatScaledNum(cleanMult)} (המקור לא השתנה)`, 'success');
     };
 
-    function findLinkedRecipeForMenuDish(dish) {
-      if (dish.recipeId) {
-        const direct = state.recipes.find(r => r.id === dish.recipeId);
-        if (direct) return direct;
-      }
-      const dn = norm(dish.title);
-      if (!dn) return null;
-      const exact = state.recipes.find(r => norm(r.title) === dn);
-      if (exact) return exact;
-      // התאמת מילות מפתח לשמות קרובים (למשל "פרגיות ביין וסילאן" <-> "פרגיות", "תפוחי אדמה בתנור" <-> "תפוחי אדמה לליל שבת")
-      const dWords = getWordTokens(dn);
-      let best = null;
-      for (const r of state.recipes) {
-        const rn = norm(r.title);
-        if (dn.includes(rn) || rn.includes(dn)) { best = r; break; }
-        const rWords = getWordTokens(rn);
-        if (dWords.length >= 2 && rWords.length >= 2 && dWords[0] === rWords[0] && dWords[1] === rWords[1]) {
-          best = r; break;
-        }
-      }
-      return best;
+    function getValidRegularShabbatMenu() {
+      const raw = Array.isArray(state.kitchenSettings.regularShabbatMenu) ? state.kitchenSettings.regularShabbatMenu : [];
+      const seen = new Set();
+      const out = [];
+      raw.forEach((dish, idx) => {
+        if (!dish || !dish.recipeId) return;
+        const rec = state.recipes.find(r => r.id === dish.recipeId);
+        if (!rec || seen.has(rec.id)) return;
+        seen.add(rec.id);
+        out.push({
+          id: dish.id || `reg_${idx + 1}`,
+          recipeId: rec.id,
+          title: rec.title,
+          category: rec.category || 'כללי',
+          multiplier: Number(dish.multiplier) > 0 ? Math.round(Number(dish.multiplier) * 100) / 100 : 1,
+          recipe: rec
+        });
+      });
+      return out;
     }
 
+    function isRecipeInRegularMenu(recipeId) {
+      if (!recipeId) return false;
+      return getValidRegularShabbatMenu().some(x => x.recipeId === recipeId);
+    }
+
+    window.toggleRecipeInRegularMenu = async (recipeId, event) => {
+      if (event) event.stopPropagation();
+      const rec = state.recipes.find(r => r.id === recipeId);
+      if (!rec) return;
+      const current = getValidRegularShabbatMenu().map(({ id, recipeId: rId, title, category, multiplier }) => ({
+        id, recipeId: rId, title, category, multiplier
+      }));
+      const existsIdx = current.findIndex(x => x.recipeId === recipeId);
+      let added = false;
+      if (existsIdx >= 0) {
+        current.splice(existsIdx, 1);
+      } else {
+        current.push({
+          id: uid('reg'),
+          recipeId: rec.id,
+          title: rec.title,
+          category: rec.category || 'כללי',
+          multiplier: 1
+        });
+        added = true;
+      }
+      state.kitchenSettings.regularShabbatMenu = current;
+      await setDoc(doc(db, 'kitchen_meta', 'settings'), { regularShabbatMenu: current }, { merge: true });
+
+      // עדכון מיידי של הכפתור אם המתכון פתוח כרגע במודאל
+      const modalBtn = document.getElementById('btn-rm-regular-toggle');
+      if (modalBtn && modalBtn.dataset.recipeId === recipeId) {
+        modalBtn.className = added
+          ? 'w-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-extrabold py-2 rounded-xl transition'
+          : 'w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold py-2 rounded-xl transition';
+        modalBtn.textContent = added ? '🏠 בתפריט "שבת בבית" ✓ (לחץ להסרה)' : '🏠 הוסף לתפריט "שבת בבית"';
+      }
+      renderCurrentTab();
+      showToast(added ? `"${rec.title}" נוסף לתפריט שבת בבית 🏠` : `"${rec.title}" הוסר מתפריט שבת בבית`, added ? 'success' : 'info');
+    };
+
     window.addRegularShabbatMenu = async () => {
-      const menu = state.kitchenSettings.regularShabbatMenu || DEFAULT_REGULAR_SHABBAT_MENU;
-      if (!menu.length) return showToast('תפריט "שבת רגילה בבית" ריק — לחץ ✎ כדי לערוך אותו', 'info');
+      const menu = getValidRegularShabbatMenu();
+      if (!menu.length) {
+        showToast('בחר מתכונים מהספר עבור תפריט "שבת רגילה בבית" 🏠', 'info');
+        window.openEditRegularShabbatModal();
+        return;
+      }
 
       const batch = writeBatch(db);
       const now = Date.now();
       let addedCount = 0;
       const addedWithRecipes = [];
 
-      menu.forEach(dish => {
-        const title = (dish.title || '').trim();
-        if (!title) return;
-        const linkedRec = findLinkedRecipeForMenuDish(dish);
-        const alreadyInPrep = state.prepItems.find(p =>
-          (linkedRec && p.recipeId === linkedRec.id) || norm(p.title) === norm(title)
-        );
+      menu.forEach(entry => {
+        const rec = entry.recipe;
+        if (!rec) return;
+        const alreadyInPrep = state.prepItems.find(p => p.recipeId === rec.id);
         if (alreadyInPrep) return;
 
         const id = uid('prep');
-        const mult = Number(dish.multiplier) > 0 ? Number(dish.multiplier) : 1;
+        const mult = Number(entry.multiplier) > 0 ? Number(entry.multiplier) : 1;
         batch.set(doc(db, 'kitchen_shabbat_prep', id), {
           id,
-          title,
-          category: dish.category || linkedRec?.category || 'כללי',
-          recipeId: linkedRec ? linkedRec.id : null,
+          title: rec.title,
+          category: rec.category || 'כללי',
+          recipeId: rec.id,
           multiplier: mult,
           note: '',
           isDone: false,
@@ -3284,63 +3385,140 @@
           updatedAt: now
         });
         addedCount++;
-        if (linkedRec) addedWithRecipes.push({ recipe: linkedRec, prepId: id });
+        addedWithRecipes.push({ recipe: rec, prepId: id });
       });
 
-      if (!addedCount) return showToast('כל המנות הקבועות כבר נמצאות בהכנות לשבת!', 'info');
+      if (!addedCount) return showToast('כל מתכוני "שבת בבית" כבר נמצאים בהכנות לשבת!', 'info');
       await batch.commit();
 
       let followUpCount = 0;
       for (const pair of addedWithRecipes) {
         followUpCount += await activateRecipeFollowUps(pair.recipe, pair.prepId);
       }
-      showToast(`נוספו ${addedCount} מנות לשבת רגילה בבית 🏠${followUpCount ? ` (+${followUpCount} פעולות המשך ותזכורות)` : ''}`, 'success', 4000);
+      showToast(`נוספו ${addedCount} מתכונים לשבת רגילה בבית 🏠${followUpCount ? ` (+${followUpCount} פעולות המשך ותזכורות)` : ''}`, 'success', 4000);
     };
 
-    function renderRegularMenuRow(dish = { id: '', title: '', category: 'עיקריות ותוספות', recipeId: '', multiplier: 1 }) {
-      const catOpts = RECIPE_CATEGORIES.map(c => `<option value="${esc(c)}" ${(dish.category || 'כללי') === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
-      const recOpts = `<option value="">-- שידוך אוטומטי / ללא --</option>` + state.recipes.map(r => `<option value="${r.id}" ${dish.recipeId === r.id ? 'selected' : ''}>${esc(r.title)}</option>`).join('');
+    function renderRegularMenuRow(entry) {
+      const rec = entry.recipe || state.recipes.find(r => r.id === entry.recipeId);
+      if (!rec) return '';
+      const catIcon = getCategoryIcon(rec.category || 'כללי');
+      const ingCount = (rec.ingredients || []).length;
+      const mult = Number(entry.multiplier) > 0 ? Number(entry.multiplier) : 1;
       return `
-        <div class="reg-menu-row bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
-          <div class="flex gap-1.5 items-center">
-            <input type="text" value="${esc(dish.title || '')}" placeholder="שם המנה" class="reg-title flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold">
-            <input type="number" step="0.1" min="0.1" value="${formatScaledNum(Number(dish.multiplier) || 1)}" title="מכפיל" dir="ltr" class="reg-mult w-14 bg-white border border-slate-200 rounded-lg px-1.5 py-1.5 text-xs font-bold text-center">
-            <button type="button" onclick="this.closest('.reg-menu-row').remove()" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold shrink-0">✕</button>
+        <div class="reg-menu-row bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 flex items-center gap-2" data-recipe-id="${esc(rec.id)}">
+          <div class="flex-1 min-w-0 text-right">
+            <div class="text-xs font-extrabold text-slate-900 truncate">${catIcon} ${esc(rec.title)}</div>
+            <div class="text-[10px] text-slate-500">${esc(rec.category || 'כללי')} · ${ingCount} מצרכים</div>
           </div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <select class="reg-cat bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px]">${catOpts}</select>
-            <select class="reg-rec bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px]">${recOpts}</select>
-          </div>
+          <label class="flex items-center gap-1 shrink-0 text-[11px] font-bold text-slate-600">
+            <span dir="ltr">×</span>
+            <input type="number" step="0.1" min="0.1" max="20" value="${formatScaledNum(mult)}" title="מכפיל" dir="ltr" class="reg-mult w-14 bg-white border border-amber-300 rounded-lg px-1.5 py-1 text-xs font-black text-center text-amber-900">
+          </label>
+          <button type="button" onclick="removeRecipeFromRegularMenuEditor('${esc(rec.id)}')" title="הסר" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold shrink-0">✕</button>
         </div>`;
     }
 
-    window.addRegularMenuRow = () => document.getElementById('reg-menu-list')?.insertAdjacentHTML('beforeend', renderRegularMenuRow());
+    function getSelectedRegularMenuIdsFromModal() {
+      return new Set([...document.querySelectorAll('#reg-menu-list .reg-menu-row')].map(el => el.dataset.recipeId).filter(Boolean));
+    }
+
+    window.filterRegularMenuRecipePicker = () => {
+      const picker = document.getElementById('reg-recipe-picker');
+      const countBadge = document.getElementById('reg-selected-count');
+      const emptyNote = document.getElementById('reg-empty-note');
+      if (!picker) return;
+      const selectedIds = getSelectedRegularMenuIdsFromModal();
+      if (countBadge) countBadge.textContent = `${selectedIds.size} נבחרו`;
+      if (emptyNote) emptyNote.classList.toggle('hidden', selectedIds.size > 0);
+
+      const q = (document.getElementById('reg-recipe-search')?.value || '').trim().toLowerCase();
+      const candidates = state.recipes.filter(r => {
+        if (selectedIds.has(r.id)) return false;
+        if (!q) return true;
+        return (r.title || '').toLowerCase().includes(q)
+          || (r.category || '').toLowerCase().includes(q)
+          || (r.tags || []).some(t => t.toLowerCase().includes(q.replace(/^#/, '')));
+      });
+
+      if (!candidates.length) {
+        picker.innerHTML = `<div class="text-center text-xs text-slate-400 py-3">${state.recipes.length ? (q ? 'לא נמצאו מתכונים תואמים לחיפוש' : 'כל המתכונים שלך כבר ברשימה!') : 'עדיין אין מתכונים בספר המתכונים'}</div>`;
+        return;
+      }
+
+      picker.innerHTML = candidates.map(r => {
+        const catIcon = getCategoryIcon(r.category || 'כללי');
+        return `
+          <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-2.5 py-2">
+            <div class="min-w-0 flex-1 text-right">
+              <div class="text-xs font-bold text-slate-800 truncate">${catIcon} ${esc(r.title)}</div>
+              <div class="text-[10px] text-slate-500">${esc(r.category || 'כללי')} · ${(r.ingredients || []).length} מצרכים</div>
+            </div>
+            <button type="button" onclick="addRecipeToRegularMenuEditor('${esc(r.id)}')" class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0 transition">+ הוסף</button>
+          </div>`;
+      }).join('');
+    };
+
+    window.addRecipeToRegularMenuEditor = (recipeId) => {
+      const rec = state.recipes.find(r => r.id === recipeId);
+      if (!rec) return;
+      if (getSelectedRegularMenuIdsFromModal().has(rec.id)) return;
+      document.getElementById('reg-menu-list')?.insertAdjacentHTML('beforeend', renderRegularMenuRow({ recipeId: rec.id, recipe: rec, multiplier: 1 }));
+      window.filterRegularMenuRecipePicker();
+    };
+
+    window.removeRecipeFromRegularMenuEditor = (recipeId) => {
+      const row = document.querySelector(`#reg-menu-list .reg-menu-row[data-recipe-id="${CSS.escape(recipeId)}"]`);
+      if (row) row.remove();
+      window.filterRegularMenuRecipePicker();
+    };
 
     window.openEditRegularShabbatModal = () => {
-      const menu = state.kitchenSettings.regularShabbatMenu || DEFAULT_REGULAR_SHABBAT_MENU;
-      window.openModal('🏠 עריכת תפריט שבת רגילה בבית', `
+      const menu = getValidRegularShabbatMenu();
+      window.openModal('🏠 עריכת תפריט "שבת בבית"', `
         <div class="space-y-3">
-          <p class="text-xs text-slate-600">המנות האלה יתווספו בקליק אחד בלחיצה על <b>"🏠 שבת רגילה בבית"</b> (אפשר להגדיר גם מכפיל וקישור למתכון).</p>
-          <div id="reg-menu-list" class="space-y-2">${menu.map(renderRegularMenuRow).join('')}</div>
-          <button type="button" onclick="addRegularMenuRow()" class="w-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-extrabold py-2 rounded-xl">+ הוסף מנה לתפריט הקבוע</button>
+          <p class="text-xs text-slate-600">בחר מתכונים קיימים מתוך ספר המתכונים שלך. בלחיצה על <b>"🏠 שבת רגילה בבית"</b> הם יתווספו עם מכפיל, מצרכים לקניות ופעולות המשך. (אפשר גם לסמן 🏠 ישירות מכל מתכון)</p>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-900">המתכונים בתפריט הקבוע</span>
+              <span id="reg-selected-count" class="text-[11px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">${menu.length} נבחרו</span>
+            </div>
+            <div id="reg-empty-note" class="${menu.length ? 'hidden' : ''} text-center text-xs text-slate-400 bg-slate-50 border border-dashed border-slate-200 rounded-xl p-3">עדיין לא נבחרו מתכונים — חפש למטה והוסף בקליק</div>
+            <div id="reg-menu-list" class="space-y-1.5">${menu.map(renderRegularMenuRow).join('')}</div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-200">
+            <label class="block text-xs font-extrabold text-slate-700">הוסף מתכון מהספר שלך:</label>
+            <input type="text" id="reg-recipe-search" oninput="filterRegularMenuRecipePicker()" placeholder="🔍 חפש לפי שם מתכון, קטגוריה או תגית..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+            <div id="reg-recipe-picker" class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5"></div>
+          </div>
+
           <button onclick="saveRegularShabbatMenu()" class="w-full bg-gradient-to-r from-teal-600 to-purple-600 text-white font-extrabold text-sm py-3 rounded-xl shadow-md">💾 שמור תפריט קבוע</button>
         </div>
       `);
+      window.filterRegularMenuRecipePicker();
     };
 
     window.saveRegularShabbatMenu = async () => {
-      const rows = [...document.querySelectorAll('.reg-menu-row')].map((row, idx) => ({
-        id: `reg_${idx + 1}`,
-        title: row.querySelector('.reg-title').value.trim(),
-        category: row.querySelector('.reg-cat').value || 'כללי',
-        recipeId: row.querySelector('.reg-rec').value || null,
-        multiplier: Math.max(0.1, parseFloat(row.querySelector('.reg-mult').value) || 1)
-      })).filter(x => x.title);
+      const rows = [...document.querySelectorAll('#reg-menu-list .reg-menu-row')].map((row, idx) => {
+        const recipeId = row.dataset.recipeId || '';
+        const rec = state.recipes.find(r => r.id === recipeId);
+        if (!rec) return null;
+        const multVal = parseFloat(String(row.querySelector('.reg-mult')?.value || '1').replace(',', '.'));
+        return {
+          id: `reg_${idx + 1}`,
+          recipeId: rec.id,
+          title: rec.title,
+          category: rec.category || 'כללי',
+          multiplier: multVal > 0 ? Math.round(multVal * 100) / 100 : 1
+        };
+      }).filter(Boolean);
+
       state.kitchenSettings.regularShabbatMenu = rows;
-      await setDoc(doc(db, 'kitchen_meta', 'settings'), state.kitchenSettings);
+      await setDoc(doc(db, 'kitchen_meta', 'settings'), { regularShabbatMenu: rows }, { merge: true });
       window.closeModal();
-      renderPrepTab();
-      showToast(`תפריט "שבת רגילה בבית" נשמר (${rows.length} מנות) 🏠`);
+      renderCurrentTab();
+      showToast(`תפריט "שבת רגילה בבית" נשמר (${rows.length} מתכונים) 🏠`, 'success');
     };
 
     function findLinkedUnboughtShoppingItems(prepItem) {
@@ -3649,7 +3827,7 @@
         tagsEl.innerHTML = `<button onclick="setRecipeTagFilter('')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${!state.recipeTagFilter ? 'bg-purple-600 text-white border-purple-600' : 'bg-purple-50/60 text-purple-800 border-purple-200'}">כל התיוגים</button>` +
           availTags.map(t => {
             const on = state.recipeTagFilter === t;
-            return `<button onclick="setRecipeTagFilter('${esc(t)}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${on ? 'bg-purple-600 text-white border-purple-600' : 'bg-purple-50/60 text-purple-800 border-purple-200'}">#${esc(t)}</button>`;
+            return `<button data-tag="${esc(t)}" onclick="setRecipeTagFilter(this.dataset.tag)" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${on ? 'bg-purple-600 text-white border-purple-600' : 'bg-purple-50/60 text-purple-800 border-purple-200'}">#${esc(t)}</button>`;
           }).join('');
       } else {
         tagsEl.innerHTML = '';
@@ -3681,15 +3859,16 @@
       container.innerHTML = list.map(r => {
         const ingCount = (r.ingredients || []).length;
         const inPrep = state.prepItems.some(p => p.recipeId === r.id);
+        const inRegular = isRecipeInRegularMenu(r.id);
         const hasFollowUps = Array.isArray(r.followUpActions) && r.followUpActions.length > 0;
         const catIcon = getCategoryIcon(r.category || 'כללי');
-        const tagHtml = (r.tags || []).slice(0, 3).map(t => `<span class="text-[10px] font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded">#${esc(t)}</span>`).join('');
+        const tagHtml = (r.tags || []).slice(0, 3).map(t => `<button type="button" data-tag="${esc(t)}" onclick="navigateToRecipeTag(this.dataset.tag, event)" class="text-[10px] font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200/60 px-1.5 py-0.5 rounded transition cursor-pointer">#${esc(t)}</button>`).join('');
         return `
           <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2.5">
             ${r.imageUrl
               ? `<img src="${esc(r.imageUrl)}" onclick="openRecipeModal('${r.id}')" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-200 cursor-pointer" alt="">`
               : `<button onclick="openRecipeModal('${r.id}')" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-50 to-purple-50 border border-teal-100 flex items-center justify-center text-2xl shrink-0">${catIcon}</button>`}
-            <button onclick="openRecipeModal('${r.id}')" class="flex-1 text-right min-w-0">
+            <div role="button" tabindex="0" onclick="openRecipeModal('${r.id}')" class="flex-1 text-right min-w-0 cursor-pointer">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-extrabold text-slate-900 truncate">${esc(r.title)}</span>
                 ${hasFollowUps ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">🔔</span>` : ''}
@@ -3698,15 +3877,18 @@
                 <span class="bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold px-2 py-0.5 rounded-full">${catIcon} ${esc(r.category || 'כללי')}</span>
                 ${tagHtml}
               </div>
-              <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-2">
+              <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
                 <span>${catIcon} ${ingCount} מצרכים</span>
                 ${r.prepTime ? `<span>⏱️ ${esc(r.prepTime)}</span>` : ''}
                 ${inPrep ? `<span class="text-teal-700 font-bold">✓ בהכנות השבת</span>` : ''}
               </div>
-            </button>
-            <div class="flex flex-col gap-1 shrink-0">
-              <button onclick="addRecipeToPrep('${r.id}')" title="הוסף להכנות לשבת" class="w-9 h-9 rounded-xl ${inPrep ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 hover:bg-purple-100 text-slate-700'} flex items-center justify-center text-sm font-bold">🕯️</button>
-              <button onclick="openSmartShoppingModal('${r.id}')" title="שלח לקניות" class="w-9 h-9 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center text-sm font-bold">🛒</button>
+            </div>
+            <div class="flex flex-col gap-1 shrink-0 w-[68px]">
+              <div class="flex gap-1">
+                <button onclick="addRecipeToPrep('${r.id}')" title="הוסף להכנות לשבת" class="w-8 h-8 rounded-xl ${inPrep ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 hover:bg-purple-100 text-slate-700'} flex items-center justify-center text-sm font-bold">🕯️</button>
+                <button onclick="openSmartShoppingModal('${r.id}')" title="שלח לקניות" class="w-8 h-8 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center text-sm font-bold">🛒</button>
+              </div>
+              <button type="button" onclick="toggleRecipeInRegularMenu('${r.id}', event)" title="${inRegular ? 'הסר מתפריט שבת בבית' : 'הוסף לתפריט שבת בבית'}" class="w-full h-7 rounded-xl border text-[11px] font-extrabold flex items-center justify-center gap-0.5 transition ${inRegular ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-amber-50/70 hover:bg-amber-100 border-amber-200 text-amber-800'}">🏠${inRegular ? ' ✓' : ''}</button>
             </div>
           </div>`;
       }).join('');
@@ -3714,6 +3896,19 @@
 
     window.setRecipeCatFilter = (cat) => { state.recipeCatFilter = cat; renderRecipesTab(); };
     window.setRecipeTagFilter = (tag) => { state.recipeTagFilter = tag; renderRecipesTab(); };
+    window.navigateToRecipeTag = (tag, event) => {
+      if (event) event.stopPropagation();
+      const cleanTag = String(tag || '').replace(/^#/, '').trim();
+      if (!cleanTag) return;
+      window.closeModal();
+      state.recipeCatFilter = 'הכל';
+      const searchInp = document.getElementById('recipe-search');
+      if (searchInp) searchInp.value = '';
+      document.getElementById('recipe-search-clear')?.classList.add('hidden');
+      state.recipeTagFilter = cleanTag;
+      window.switchTab('recipes');
+      showToast(`מציג מתכונים עם #${cleanTag}`, 'info', 2200);
+    };
 
     window.importSeedRecipes = async () => {
       const existingIds = new Set(state.recipes.map(r => r.id));
@@ -3868,8 +4063,9 @@
       const mult = Number(initialMultiplier) > 0 ? Math.round(Number(initialMultiplier) * 100) / 100 : 1;
       state.recipeViewModal = { recipeId: r.id, multiplier: mult, showGrams: true };
       const canConvert = recipeHasConvertibleUnits(r);
+      const inRegular = isRecipeInRegularMenu(r.id);
 
-      const tagsHtml = (r.tags || []).map(t => `<span class="bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-bold px-2 py-0.5 rounded-full">#${esc(t)}</span>`).join('');
+      const tagsHtml = (r.tags || []).map(t => `<button type="button" data-tag="${esc(t)}" onclick="navigateToRecipeTag(this.dataset.tag, event)" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold px-2 py-0.5 rounded-full cursor-pointer transition">#${esc(t)}</button>`).join('');
       const ingsHtml = renderRecipeIngredientsListHtml(r.ingredients || [], mult, true);
       const stepsHtml = renderRecipeStepsListHtml(r.id, r.steps || []);
       const followUpsHtml = (r.followUpActions || []).length
@@ -3907,6 +4103,7 @@
             <button onclick="sendCurrentRecipeModalToShopping()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm">🛒 שלח לקניות</button>
             <button onclick="addCurrentRecipeModalToPrep()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm">🕯️ הוסף להכנות לשבת</button>
           </div>
+          <button type="button" id="btn-rm-regular-toggle" data-recipe-id="${esc(r.id)}" onclick="toggleRecipeInRegularMenu('${esc(r.id)}', event)" class="${inRegular ? 'w-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-extrabold py-2 rounded-xl transition' : 'w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold py-2 rounded-xl transition'}">${inRegular ? '🏠 בתפריט "שבת בבית" ✓ (לחץ להסרה)' : '🏠 הוסף לתפריט "שבת בבית"'}</button>
           ${followUpsHtml}
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -4139,48 +4336,263 @@
       }
     };
 
-    window.openRecipeFormModal = (recipeId = null, prefill = null) => {
+    function detectLocalStepTimerMinutes(text) {
+      const s = String(text || '');
+      const mMin = s.match(/(\d+)\s*(?:[-–]\s*\d+\s*)?(?:דקות|דק')/);
+      if (mMin) return Math.min(480, parseInt(mMin[1], 10) || 0);
+      if (/חצי שעה/.test(s)) return 30;
+      if (/שעה וחצי/.test(s)) return 90;
+      if (/שעה\b/.test(s) && !/שעות/.test(s)) return 60;
+      const mHr = s.match(/(\d+)\s*שעות/);
+      if (mHr) return Math.min(480, (parseInt(mHr[1], 10) || 0) * 60);
+      return 0;
+    }
+
+    function guessLocalRecipeCategory(titleStr, fullText = '') {
+      const check = (t) => {
+        if (/סלט|מטבוחה|טחינה|חציל|חומוס|פסטו|טאבולה|כרוב/.test(t)) return 'סלטים';
+        if (/דג|סלמון|סלומון|מושט|לברק|דניס|אמנון|בורי|טונה/.test(t)) return 'דגים';
+        if (/מרק/.test(t)) return 'מרקים';
+        if (/עוגה|עוגת|עוגיות|בראוניז|רולדה|קינוח|מוס|שוקולד|קרמל|טארט|פאי(?! רועים)|קצפת|ביסקוויט|עוגי/.test(t)) return 'עוגות וקינוחים';
+        if (/חלה|חלות|לחם|לחמני|פוקאצ|פיצה|בורקס|בצק|מאפה|רוגעלך|גביניות/.test(t)) return 'חלות ומאפים';
+        if (/עוף|בשר|פרגיות|שניצל|קציצות|אורז|תפוחי אדמה|קוגל|כבד|חמין|צלי|פאי רועים|אסאדו|אנטריקוט|בקר/.test(t)) return 'עיקריות ותוספות';
+        return '';
+      };
+      return check(String(titleStr || '')) || check(String(fullText || '').slice(0, 300)) || 'כללי';
+    }
+
+    function suggestLocalTagsFromPool(titleStr, fullText, category) {
+      const pool = getAllTagsForPicker();
+      const hay = `${titleStr || ''} ${fullText || ''}`.toLowerCase();
+      const matched = [];
+      // התאמת תגיות קיימות במערכת קודם כל
+      pool.forEach(tag => {
+        const clean = String(tag || '').trim();
+        if (!clean) return;
+        const words = clean.replace(/_/g, ' ').toLowerCase().split(/\s+/).filter(w => w.length >= 2);
+        if (!words.length) return;
+        if (words.every(w => hay.includes(w))) {
+          if (!matched.includes(clean)) matched.push(clean);
+        }
+      });
+      // זיהוי חלבי / בשרי / פרווה מתוך תגיות קיימות
+      if (/חמאה|שמנת|גבינ|חלב\b|פרמזן|קצפת/.test(hay) && !matched.includes('חלבי')) matched.push('חלבי');
+      else if (/עוף|פרגיות|בשר|כבד|שניצל|בקר|חזה עוף/.test(hay) && !matched.includes('בשרי')) matched.push('בשרי');
+      if (category === 'עוגות וקינוחים' && !matched.includes('עוגות') && /עוג/.test(hay)) matched.push('עוגות');
+      if (category === 'סלטים' && !matched.includes('סלטים')) matched.push('סלטים');
+      if (category === 'דגים' && !matched.includes('דגים')) matched.push('דגים');
+      return matched.slice(0, 5);
+    }
+
+    function parseLocalIngredientLine(line) {
+      const clean = String(line || '')
+        .replace(/^[-•*▪▫●◦✓✔\s]+/, '')
+        .replace(/^\d+[.)]\s+/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean) return null;
+      const unitsPattern = '(?:כוסות|כוס|כפות|כף|כפיות|כפית|גרם|ג\'|ק"ג|קג|קילו|מ"ל|מל|ליטר|חבילות|חבילה|שקיות|שקית|גביעים|גביע|מיכלים|מיכל|קופסאות|קופסה|פחיות|פחית|יחידות|יחידה|יח\'|שיניים|שיני|שן|קמצוץ|לפי הטעם)';
+      // תבנית 1: כמות + יחידה + שם (למשל "2 כוסות קמח", "½ כפית מלח")
+      const re1 = new RegExp(`^([\\d¼½¾⅓⅔⅛⅜⅝⅞.,\\/\\-–]+(?:\\s+[¼½¾⅓⅔⅛⅜⅝⅞]|\\s+\\d+\\/\\d+)?)\\s*(${unitsPattern})?\\s+(?:של\\s+)?(.+)$`);
+      const m1 = clean.match(re1);
+      if (m1) {
+        const rawAmt = (m1[1] || '').trim();
+        const rawUnit = (m1[2] || '').trim();
+        let name = (m1[3] || '').trim();
+        let unit = rawUnit ? normalizeToStandardUnit(rawUnit) : (/ביצ|בצל|לימון|תפוח|עגבני|מלפפון|פלפל(?! שחור)|גזר|קישוא|חציל/.test(name) ? 'יחידה' : '');
+        const conv = convertIngredientToGrams({ name, amount: rawAmt, unit });
+        return { name: conv.name, amount: conv.amount, unit: normalizeToStandardUnit(conv.unit) };
+      }
+      // תבנית 2: יחידת מילה בהתחלה בלי מספר (למשל "כוס סוכר", "קמצוץ מלח", "שן שום")
+      const re2 = new RegExp(`^(${unitsPattern})\\s+(?:של\\s+)?(.+)$`);
+      const m2 = clean.match(re2);
+      if (m2) {
+        const rawUnit = (m2[1] || '').trim();
+        const name = (m2[2] || '').trim();
+        const isTaste = rawUnit === 'קמצוץ' || rawUnit === 'לפי הטעם';
+        const conv = convertIngredientToGrams({ name, amount: isTaste ? '' : '1', unit: normalizeToStandardUnit(rawUnit) });
+        return { name: conv.name, amount: conv.amount, unit: normalizeToStandardUnit(conv.unit) };
+      }
+      // תבנית 3: שם + כמות בסוף (למשל "קמח - 2 כוסות" או "מלח לפי הטעם")
+      const re3 = new RegExp(`^(.+?)\\s*[-–:]\\s*([\\d¼½¾⅓⅔.,\\/\\-–]+)?\\s*(${unitsPattern})?$`);
+      const m3 = clean.match(re3);
+      if (m3 && (m3[2] || m3[3])) {
+        const name = (m3[1] || '').trim();
+        const conv = convertIngredientToGrams({ name, amount: (m3[2] || '').trim(), unit: normalizeToStandardUnit(m3[3] || '') });
+        return { name: conv.name, amount: conv.amount, unit: normalizeToStandardUnit(conv.unit) };
+      }
+      if (/לפי הטעם/.test(clean)) {
+        return { name: clean.replace(/לפי הטעם/g, '').replace(/[-–:,]/g, '').trim() || clean, amount: '', unit: 'לפי הטעם' };
+      }
+      return { name: clean, amount: '', unit: '' };
+    }
+
+    function parseFreeTextRecipeLocally(rawText) {
+      const rawLines = String(rawText || '').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+      const inlineTags = [];
+      const lines = rawLines.map(l => {
+        const found = l.match(/#([\u0590-\u05FFA-Za-z0-9_]+)/g);
+        if (found) found.forEach(ft => { const cleanT = ft.slice(1); if (cleanT && !inlineTags.includes(cleanT)) inlineTags.push(cleanT); });
+        return l.replace(/#[\u0590-\u05FFA-Za-z0-9_]+/g, '').trim();
+      }).filter(Boolean);
+
+      const isIngHeader = (s) => /^(?:מצרכים|רכיבים|חומרים|המצרכים|הרכיבים|החומרים)\s*:?$/i.test(s);
+      const isStepHeader = (s) => /^(?:אופן ההכנה|אופן הכנה|הכנה|שלבי הכנה|שלבי ההכנה|הוראות הכנה|הוראות|תהליך ההכנה)\s*:?$/i.test(s);
+      const isNotesHeader = (s) => /^(?:הערות|טיפים|טיפ|הערה|המלצות)\s*:?$/i.test(s);
+      const isSectionLine = (s) => /:$/.test(s) && s.length <= 42 && !isIngHeader(s) && !isStepHeader(s) && !isNotesHeader(s) && !/^https?:\/\//i.test(s);
+      const looksLikeStep = (s) => s.length >= 42 || /(?:מחממים|מערבבים|אופים|מבשלים|מטגנים|מקציפים|חותכים|קוצצים|מרדדים|יוצקים|מוזגים|ממיסים|מכניסים|מוסיפים|מניחים|שופכים|לשים|מתפיחים|מגישים|מצננים|מקפיאים|טורפים|מורחים|מפזרים|מברישים|סוחטים|מגרדים|מעבירים לתבנית)/.test(s);
+      const looksLikeQtyStart = (s) => /^[-•*]?\s*[\d¼½¾⅓⅔]/.test(s);
+
+      let title = '';
+      let startIdx = 0;
+      if (lines.length && !isIngHeader(lines[0]) && !isStepHeader(lines[0]) && !isSectionLine(lines[0]) && !looksLikeQtyStart(lines[0]) && lines[0].length <= 70) {
+        title = lines[0].replace(/^[^\u0590-\u05FFA-Za-z0-9"]+/, '').trim();
+        startIdx = 1;
+      }
+
+      let mode = 'ingredients'; // 'ingredients' | 'steps' | 'notes'
+      let currentSection = '';
+      const ingredients = [];
+      const steps = [];
+      const notesArr = [];
+      let explicitModeSeen = false;
+
+      for (let i = startIdx; i < lines.length; i++) {
+        const line = lines[i];
+        if (isIngHeader(line)) { mode = 'ingredients'; explicitModeSeen = true; currentSection = ''; continue; }
+        if (isStepHeader(line)) { mode = 'steps'; explicitModeSeen = true; currentSection = ''; continue; }
+        if (isNotesHeader(line)) { mode = 'notes'; explicitModeSeen = true; continue; }
+        if (/^(?:זמן הכנה|זמן)\s*:/i.test(line)) { continue; }
+        if (isSectionLine(line)) {
+          const secClean = line.replace(/:+$/, '').trim();
+          // אם כתוב "מצרכים לבצק:" או "הכנת הקצפת:"
+          if (/^(?:מצרכים|רכיבים|חומרים)\s+/.test(secClean)) {
+            mode = 'ingredients'; explicitModeSeen = true;
+            currentSection = secClean.replace(/^(?:מצרכים|רכיבים|חומרים)\s+/, '').trim();
+          } else if (/^(?:הכנה|אופן הכנה|אופן ההכנה|שלבי)\s+/.test(secClean)) {
+            mode = 'steps'; explicitModeSeen = true;
+            currentSection = secClean.replace(/^(?:הכנה|אופן הכנה|אופן ההכנה|שלבי)\s+/, '').trim();
+          } else {
+            currentSection = secClean;
+          }
+          continue;
+        }
+
+        if (mode === 'notes') {
+          notesArr.push(line);
+          continue;
+        }
+
+        // אם לא הופיעה כותרת "אופן ההכנה:" והשורה נראית בבירור כמו שלב הכנה — עבור לשלבים
+        if (!explicitModeSeen && mode === 'ingredients' && ingredients.length > 0 && !looksLikeQtyStart(line) && looksLikeStep(line)) {
+          mode = 'steps';
+          currentSection = '';
+        }
+
+        if (mode === 'ingredients') {
+          const parsed = parseLocalIngredientLine(line);
+          if (parsed && parsed.name) {
+            ingredients.push({ ...parsed, ...(currentSection ? { section: currentSection } : {}) });
+          }
+        } else {
+          const stepTxt = line.replace(/^\d+[.)]\s*/, '').replace(/^[-•*]\s*/, '').trim();
+          if (stepTxt) {
+            steps.push({
+              text: stepTxt,
+              timerMinutes: detectLocalStepTimerMinutes(stepTxt),
+              ...(currentSection ? { section: currentSection } : {})
+            });
+          }
+        }
+      }
+
+      if (!title) {
+        title = (ingredients[0]?.name ? `מתכון ${ingredients[0].name}` : 'מתכון חדש');
+      }
+      const prepLine = lines.find(l => /^(?:זמן הכנה|זמן)\s*:/i.test(l));
+      const prepTime = prepLine ? prepLine.replace(/^(?:זמן הכנה|זמן)\s*:/i, '').trim() : '';
+      const category = guessLocalRecipeCategory(title, rawText);
+      const tags = [...new Set([...inlineTags, ...suggestLocalTagsFromPool(title, rawText, category)])];
+
+      return {
+        title,
+        category,
+        tags,
+        prepTime,
+        notes: notesArr.join('\n'),
+        imageUrl: '',
+        ingredients: ingredients.length ? ingredients : [{ name: '', amount: '', unit: 'גרם', section: '' }],
+        steps: steps.length ? steps : [{ text: '', timerMinutes: 0, section: '' }],
+        followUpActions: []
+      };
+    }
+
+    // שלב 1 בהוספת מתכון: תיבת טקסט אחת נקייה שורה-אחרי-שורה
+    window.openQuickRecipeStep1Modal = () => {
+      window.openModal('➕ מתכון חדש — שלב 1 מתוך 2', `
+        <div class="space-y-3.5">
+          <p class="text-xs text-slate-600 leading-relaxed">
+            כתוב או הדבק את המתכון <b>שורה אחרי שורה</b> (אין צורך למלא שם, קטגוריה או תגיות מראש).<br>
+            האפליקציה תזהה לבד שם, קטגוריה, תגיות, שכבות (כמו <span class="font-mono bg-slate-100 px-1 rounded">לבצק:</span>), טיימרים ותמיר לגרמים.
+          </p>
+          <textarea id="quick-recipe-raw" rows="10" placeholder="עוגת שוקולד לשבת&#10;&#10;לבצק:&#10;2 כוסות קמח&#10;1 כוס סוכר&#10;3 ביצים&#10;½ כוס שמן&#10;&#10;אופן ההכנה:&#10;מערבבים את כל החומרים ואופים 30 דקות ב-180 מעלות." class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"></textarea>
+          <button type="button" onclick="processQuickRecipeStep1()" class="w-full bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white font-extrabold text-sm py-3 rounded-xl shadow-md transition">✨ סדר ועבור לשלב 2 (אישור)</button>
+          <button type="button" onclick="openRecipeFormModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl transition">או פתח טופס עריכה ריק ישירות</button>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('quick-recipe-raw')?.focus(), 80);
+    };
+
+    window.processQuickRecipeStep1 = () => {
+      const raw = (document.getElementById('quick-recipe-raw')?.value || '').trim();
+      if (!raw) return showToast('נא לכתוב או להדביק מתכון בתיבת הטקסט', 'alert');
+      const parsed = parseFreeTextRecipeLocally(raw);
+      window.openRecipeFormModal(null, parsed, 'שלב 2 מתוך 2 — אישור ושמירה ✨');
+      showToast('המתכון פוענח והומר לגרמים! עברו בקצרה ולחצו שמור ✨', 'success', 3500);
+    };
+
+    window.toggleRecipeFormMoreOptions = () => {
+      const body = document.getElementById('rf-more-options-body');
+      const chev = document.getElementById('rf-more-options-chevron');
+      if (!body) return;
+      const isHidden = body.classList.toggle('hidden');
+      if (chev) chev.style.transform = isHidden ? '' : 'rotate(180deg)';
+    };
+
+    window.openRecipeFormModal = (recipeId = null, prefill = null, customModalTitle = '') => {
       const existing = recipeId ? state.recipes.find(x => x.id === recipeId) : null;
       const data = prefill || existing || { id: null, title: '', category: 'סלטים', tags: [], prepTime: '', notes: '', imageUrl: '', ingredients: [{ name: '', amount: '', unit: 'גרם', section: '' }], steps: [{ text: '', timerMinutes: 0, section: '' }], followUpActions: [] };
       state.recipeFormImageUrl = data.imageUrl || '';
       state.recipeFormTags = [...new Set((data.tags || []).map(t => String(t || '').trim().replace(/^#/, '')).filter(Boolean))];
       const catOpts = RECIPE_CATEGORIES.map(c => `<option value="${c}" ${(data.category || 'כללי') === c ? 'selected' : ''}>${c}</option>`).join('');
 
-      window.openModal(existing ? 'עריכת מתכון' : (prefill ? 'אישור מתכון שפוענח ✨' : 'מתכון חדש'), `
+      const optionalBadges = [];
+      if (state.recipeFormImageUrl) optionalBadges.push('📷 תמונה');
+      if (state.recipeFormTags.length) optionalBadges.push(`🏷️ ${state.recipeFormTags.length} תגיות`);
+      if (data.prepTime) optionalBadges.push(`⏱️ ${data.prepTime}`);
+      if ((data.followUpActions || []).length) optionalBadges.push(`🔔 ${data.followUpActions.length}`);
+      if (data.notes) optionalBadges.push('📝 הערות');
+
+      const modalTitle = customModalTitle || (existing ? 'עריכת מתכון' : (prefill ? 'אישור מתכון שפוענח ✨' : 'מתכון חדש'));
+
+      window.openModal(modalTitle, `
         <div class="space-y-3.5">
           <input type="hidden" id="rf-id" value="${esc(existing?.id || '')}">
           <input type="hidden" id="rf-tags" value="${esc(state.recipeFormTags.join(', '))}">
 
-          <!-- העלאת תמונה למתכון -->
-          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2 text-center">
-            <input type="file" id="rf-img-input" accept="image/*" class="hidden" onchange="handleRecipeFormImage(event)">
-            <div id="rf-img-preview-wrap" class="${state.recipeFormImageUrl ? '' : 'hidden'} space-y-2">
-              <img id="rf-img-preview" src="${esc(state.recipeFormImageUrl)}" class="w-full max-h-40 object-cover rounded-xl border border-slate-200" alt="">
-              <button type="button" onclick="clearRecipeFormImage()" class="text-[11px] font-bold text-rose-600 hover:underline">הסר תמונה</button>
+          <!-- 4 שדות מרכזיים בלבד: 1. שם, 2. קטגוריה, 3. מצרכים, 4. שלבי הכנה -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">שם המתכון</label>
+              <input type="text" id="rf-title" value="${esc(data.title || '')}" placeholder="למשל: דג סלמון בתנור" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold">
             </div>
-            <button type="button" onclick="document.getElementById('rf-img-input').click()" class="w-full bg-white hover:bg-teal-50 border border-dashed border-teal-300 text-teal-800 text-xs font-extrabold py-2.5 rounded-xl transition">📷 העלה תמונה למתכון (מהגלריה / מצלמה)</button>
-          </div>
-
-          <div><label class="block text-xs font-bold text-slate-700 mb-1">שם המתכון</label><input type="text" id="rf-title" value="${esc(data.title || '')}" placeholder="למשל: דג סלמון בתנור" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold"></div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="block text-xs font-bold text-slate-700 mb-1">קטגוריה</label><select id="rf-cat" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">${catOpts}</select></div>
-            <div><label class="block text-xs font-bold text-slate-700 mb-1">זמן הכנה משוער</label><input type="text" id="rf-time" value="${esc(data.prepTime || '')}" placeholder="40 דק'" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm"></div>
-          </div>
-
-          <!-- בורר תגיות מלא + הצעת תגיות AI -->
-          <div class="bg-purple-50/40 border border-purple-200/80 rounded-2xl p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <label class="text-xs font-extrabold text-purple-900">🏷️ תגיות (בחר מהרשימה)</label>
-              <button type="button" id="btn-ai-suggest-tags" onclick="suggestTagsWithAi()" class="bg-gradient-to-r from-teal-600 to-purple-600 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg shadow-xs transition">✨ הצע תגיות (AI)</button>
-            </div>
-            <div id="rf-tags-picker" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-1"></div>
-            <div class="flex gap-1.5">
-              <input type="text" id="rf-new-tag-input" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomFormTag();}" placeholder="תגית חדשה..." class="flex-1 min-w-0 bg-white border border-purple-200 rounded-lg px-2.5 py-1.5 text-xs">
-              <button type="button" onclick="addCustomFormTag()" class="bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">+ הוסף</button>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">קטגוריה</label>
+              <select id="rf-cat" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold">${catOpts}</select>
             </div>
           </div>
 
-          <!-- מצרכים (כולל הפרדה לחלקים / שכבות + יחידות קבועות + המרה לגרמים) -->
+          <!-- 3. מצרכים (כולל הפרדה לחלקים / שכבות + יחידות קבועות + המרה לגרמים) -->
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-1 flex-wrap">
               <label class="text-xs font-extrabold text-slate-700">מצרכים</label>
@@ -4193,10 +4605,10 @@
             <div id="rf-ings-list" class="space-y-1.5">${buildIngFormRowsHtml(data.ingredients)}</div>
           </div>
 
-          <!-- שלבי הכנה (כולל הפרדה לחלקים / שכבות) -->
+          <!-- 4. שלבי הכנה (כולל הפרדה לחלקים / שכבות) -->
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-1">
-              <label class="text-xs font-extrabold text-slate-700">שלבי הכנה</label>
+              <label class="text-xs font-extrabold text-slate-700">אופן ההכנה</label>
               <div class="flex gap-1">
                 <button type="button" onclick="addRecipeStepSectionRow()" class="text-[11px] font-bold text-purple-800 bg-purple-50 border border-purple-200 px-2 py-1 rounded-lg">+ כותרת חלק</button>
                 <button type="button" onclick="addRecipeStepRow()" class="text-[11px] font-bold text-purple-700 bg-purple-50 px-2 py-1 rounded-lg">+ שלב</button>
@@ -4205,19 +4617,64 @@
             <div id="rf-steps-list" class="space-y-2">${buildStepFormRowsHtml(data.steps)}</div>
           </div>
 
-          <!-- פעולות המשך ותזכורות (למשל אפייה לפני שבת / ציפוי בשישי) -->
-          <div class="space-y-2 border-t border-slate-100 pt-2">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <label class="text-xs font-extrabold text-amber-900">🔔 פעולות המשך ותזכורות (אופציונלי)</label>
-                <p class="text-[10px] text-slate-500">מתווסף אוטומטית ל"דברים שיש לעשות" + תזכורת כשמוסיפים את המנה לשבת.</p>
+          <!-- עוד אפשרויות (מקופל כברירת מחדל: תמונה, זמן הכנה, תגיות, פעולות המשך והערות) -->
+          <div class="bg-slate-50/80 border border-slate-200 rounded-2xl overflow-hidden">
+            <button type="button" onclick="toggleRecipeFormMoreOptions()" class="w-full px-3.5 py-3 flex items-center justify-between gap-2 hover:bg-slate-100/70 transition text-right">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-800">⚙️ עוד אפשרויות</div>
+                <div class="text-[10px] text-slate-500 truncate mt-0.5">${optionalBadges.length ? esc(optionalBadges.join(' • ')) : 'תמונה, תגיות, זמן הכנה, פעולות המשך והערות'}</div>
               </div>
-              <button type="button" onclick="addRecipeFollowUpRow()" class="shrink-0 text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">+ פעולה</button>
+              <svg id="rf-more-options-chevron" class="w-4 h-4 text-slate-500 shrink-0 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+
+            <div id="rf-more-options-body" class="hidden border-t border-slate-200 bg-white p-3 space-y-3.5">
+              <!-- העלאת תמונה למתכון -->
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2 text-center">
+                <input type="file" id="rf-img-input" accept="image/*" class="hidden" onchange="handleRecipeFormImage(event)">
+                <div id="rf-img-preview-wrap" class="${state.recipeFormImageUrl ? '' : 'hidden'} space-y-2">
+                  <img id="rf-img-preview" src="${esc(state.recipeFormImageUrl)}" class="w-full max-h-40 object-cover rounded-xl border border-slate-200" alt="">
+                  <button type="button" onclick="clearRecipeFormImage()" class="text-[11px] font-bold text-rose-600 hover:underline">הסר תמונה</button>
+                </div>
+                <button type="button" onclick="document.getElementById('rf-img-input').click()" class="w-full bg-white hover:bg-teal-50 border border-dashed border-teal-300 text-teal-800 text-xs font-extrabold py-2.5 rounded-xl transition">📷 העלה תמונה למתכון (מהגלריה / מצלמה)</button>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">⏱️ זמן הכנה משוער</label>
+                <input type="text" id="rf-time" value="${esc(data.prepTime || '')}" placeholder="40 דק'" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm">
+              </div>
+
+              <!-- בורר תגיות מלא + הצעת תגיות AI -->
+              <div class="bg-purple-50/40 border border-purple-200/80 rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="text-xs font-extrabold text-purple-900">🏷️ תגיות (בחר מהרשימה)</label>
+                  <button type="button" id="btn-ai-suggest-tags" onclick="suggestTagsWithAi()" class="bg-gradient-to-r from-teal-600 to-purple-600 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg shadow-xs transition">✨ הצע תגיות (AI)</button>
+                </div>
+                <div id="rf-tags-picker" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-1"></div>
+                <div class="flex gap-1.5">
+                  <input type="text" id="rf-new-tag-input" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomFormTag();}" placeholder="תגית חדשה..." class="flex-1 min-w-0 bg-white border border-purple-200 rounded-lg px-2.5 py-1.5 text-xs">
+                  <button type="button" onclick="addCustomFormTag()" class="bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">+ הוסף</button>
+                </div>
+              </div>
+
+              <!-- פעולות המשך ותזכורות -->
+              <div class="space-y-2 border-t border-slate-100 pt-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <label class="text-xs font-extrabold text-amber-900">🔔 פעולות המשך ותזכורות (אופציונלי)</label>
+                    <p class="text-[10px] text-slate-500">מתווסף אוטומטית ל"דברים שיש לעשות" + תזכורת כשמוסיפים את המנה לשבת.</p>
+                  </div>
+                  <button type="button" onclick="addRecipeFollowUpRow()" class="shrink-0 text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">+ פעולה</button>
+                </div>
+                <div id="rf-followups-list" class="space-y-2">${(data.followUpActions || []).map(renderFollowUpRow).join('')}</div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">📝 הערות / טיפים</label>
+                <textarea id="rf-notes" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">${esc(data.notes || '')}</textarea>
+              </div>
             </div>
-            <div id="rf-followups-list" class="space-y-2">${(data.followUpActions || []).map(renderFollowUpRow).join('')}</div>
           </div>
 
-          <div><label class="block text-xs font-bold text-slate-700 mb-1">הערות / טיפים</label><textarea id="rf-notes" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">${esc(data.notes || '')}</textarea></div>
           <button onclick="saveRecipeForm()" class="w-full bg-gradient-to-r from-teal-600 to-purple-600 text-white font-extrabold text-sm py-3 rounded-xl shadow-md">💾 שמור מתכון</button>
         </div>
       `);
@@ -4786,7 +5243,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
         let parsed = null, lastErr = null, attempt = 0;
 
         const runModelPass = async (modelList) => {
-          for (const modelName of modelList) {
+          modelLoop: for (const modelName of modelList) {
             triedModels.add(modelName);
             for (const kObj of keys) {
               // עד ניסיון חוזר אחד קצר במקרה של עומס רגעי (503 / 429)
@@ -4841,7 +5298,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
                     }
 
                     pushAiStep('⚠️', `הניסיון נכשל (${res.status}) — עובר לגיבוי...`, 'warn');
-                    if (res.status === 404) return false; // דלג על מודל לא קיים גם לשאר המפתחות
+                    if (res.status === 404) continue modelLoop; // דלג על מודל לא קיים גם לשאר המפתחות ועבור למודל הבא
                     break;
                   }
                   const json = await res.json();
