@@ -643,10 +643,10 @@
               📖 פתח מדריך מהיר כאן באפליקציה
             </button>
             <div class="grid grid-cols-2 gap-2">
-              <a href="./user-guide-mobile.pdf?v=2.5" target="_blank" rel="noopener" class="text-center bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
+              <a href="./user-guide-mobile.pdf?v=2.6" target="_blank" rel="noopener" class="text-center bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
                 📱 פתח PDF לפלאפון
               </a>
-              <a href="./user-guide-mobile.pdf?v=2.5" download="מדריך_למשתמש_המטבח_שלנו_לשבת_לפלאפון.pdf" class="text-center bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
+              <a href="./user-guide-mobile.pdf?v=2.6" download="מדריך_למשתמש_המטבח_שלנו_לשבת_לפלאפון.pdf" class="text-center bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
                 ⬇️ הורד קובץ PDF
               </a>
             </div>
@@ -710,7 +710,7 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, arrayUnion
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v2.5';
+    const APP_VERSION = 'v2.6';
 
     const RECIPE_UNITS = [
       'גרם', 'ק"ג', 'מ"ל', 'ליטר', 'יחידה',
@@ -2939,7 +2939,7 @@
           <div onclick="toggleTaskDone('${t.id}')" class="flex-1 min-w-0 text-right cursor-pointer">
             <div class="text-sm font-bold ${t.isDone ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(t.title)}</div>
             ${t.guestName ? `<span class="inline-block mt-0.5 bg-purple-100 text-purple-900 text-[10px] font-bold px-2 py-0.5 rounded-full">עבור: ${esc(t.guestName)}</span>` : ''}
-            ${t.linkedRecipeId ? `<span class="inline-block mt-0.5 bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full">📖 ממתכון</span>` : ''}
+            ${t.linkedRecipeId ? (t.isOneTime ? `<span class="inline-block mt-0.5 bg-teal-50 border border-teal-200 text-teal-900 text-[10px] font-bold px-2 py-0.5 rounded-full">⚡ חד-פעמי ממתכון</span>` : `<span class="inline-block mt-0.5 bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full">📖 ממתכון</span>`) : ''}
           </div>
           <button onclick="deleteTask('${t.id}')" title="מחק משימה" class="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs shrink-0">✕</button>
         </div>
@@ -3775,25 +3775,43 @@
       const ingsHtml = renderRecipeIngredientsListHtml(r.ingredients || [], mult, true);
       const stepsHtml = renderRecipeStepsListHtml(r.id, r.steps || []);
       const followUpsList = Array.isArray(r.followUpActions) ? r.followUpActions : [];
+      const oneTimeTasksList = state.tasks.filter(t => t.linkedRecipeId === r.id && t.isOneTime);
       const followUpsHtml = `
         <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="text-xs font-extrabold text-amber-900">📝 פעולות אוטומטיות ל"דברים שיש לעשות":</div>
+            <div class="text-xs font-extrabold text-amber-900">📝 פעולות ל"דברים שיש לעשות":</div>
           </div>
-          ${followUpsList.length
-            ? `<div class="space-y-1">${followUpsList.map(fa => `
-                <div class="bg-white/90 border border-amber-200/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs text-amber-950">
-                  <div class="min-w-0 flex-1 text-right">
-                    <b>• ${esc(fa.actionName)}</b>
-                    ${fa.withReminder === true ? `<span class="text-[10px] text-amber-700 mr-1">(${esc(describeReminderTiming(fa))})</span>` : ''}
+          ${(followUpsList.length || oneTimeTasksList.length)
+            ? `<div class="space-y-1">
+                ${followUpsList.map(fa => `
+                  <div class="bg-white/90 border border-amber-200/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs text-amber-950">
+                    <div class="min-w-0 flex-1 text-right flex items-center gap-1.5 flex-wrap">
+                      <b>• ${esc(fa.actionName)}</b>
+                      <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-full">🔁 קבוע</span>
+                      ${fa.withReminder === true ? `<span class="text-[10px] text-amber-700">(${esc(describeReminderTiming(fa))})</span>` : ''}
+                    </div>
+                    <button type="button" data-rid="${esc(r.id)}" data-faid="${esc(fa.id || '')}" data-faname="${esc(fa.actionName || '')}" onclick="quickRemoveRecipeFollowUp(this.dataset.rid, this.dataset.faid, this.dataset.faname)" title="הסר פעולה קבועה" class="w-6 h-6 rounded-lg text-rose-500 hover:bg-rose-50 text-[11px] font-bold shrink-0">✕</button>
                   </div>
-                  <button type="button" data-rid="${esc(r.id)}" data-faid="${esc(fa.id || '')}" data-faname="${esc(fa.actionName || '')}" onclick="quickRemoveRecipeFollowUp(this.dataset.rid, this.dataset.faid, this.dataset.faname)" title="הסר פעולה" class="w-6 h-6 rounded-lg text-rose-500 hover:bg-rose-50 text-[11px] font-bold shrink-0">✕</button>
-                </div>
-              `).join('')}</div>`
-            : `<div class="text-[11px] text-amber-800/80">כשמתכון זה נכנס להכנות לשבת, הפעולות כאן יתווספו אוטומטית ל"דברים שיש לעשות" (למשל: אפייה לפני שבת).</div>`}
-          <div class="flex gap-1.5 pt-0.5">
-            <input type="text" id="rm-quick-fu-input" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddRecipeFollowUp('${esc(r.id)}');}" placeholder="למשל: אפייה לפני שבת / לשים על הפלטה..." class="flex-1 min-w-0 bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400">
-            <button type="button" onclick="quickAddRecipeFollowUp('${esc(r.id)}')" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shrink-0 transition">+ הוסף</button>
+                `).join('')}
+                ${oneTimeTasksList.map(ot => {
+                  const shortName = String(ot.title || '').replace(new RegExp('^' + r.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[—-]\\s*'), '') || ot.title;
+                  return `
+                  <div class="bg-teal-50/90 border border-teal-200/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs text-teal-950">
+                    <div class="min-w-0 flex-1 text-right flex items-center gap-1.5 flex-wrap">
+                      <b class="${ot.isDone ? 'line-through opacity-60' : ''}">• ${esc(shortName)}</b>
+                      <span class="text-[10px] font-bold bg-teal-100 text-teal-900 px-1.5 py-0.5 rounded-full">⚡ חד-פעמי לשבת זו</span>
+                    </div>
+                    <button type="button" data-rid="${esc(r.id)}" data-tid="${esc(ot.id)}" onclick="quickRemoveOneTimeRecipeTask(this.dataset.rid, this.dataset.tid)" title="הסר משימה חד-פעמית" class="w-6 h-6 rounded-lg text-rose-500 hover:bg-rose-50 text-[11px] font-bold shrink-0">✕</button>
+                  </div>`;
+                }).join('')}
+              </div>`
+            : `<div class="text-[11px] text-amber-800/80">הוסף פעולה ל"דברים שיש לעשות" (למשל: אפייה לפני שבת) — ובחר אם היא חד-פעמית לשבת זו או נשמרת קבוע במתכון.</div>`}
+          <div class="space-y-1.5 pt-0.5">
+            <input type="text" id="rm-quick-fu-input" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddRecipeFollowUp('${esc(r.id)}','once');}" placeholder="למשל: אפייה לפני שבת / להפשיר מראש..." class="w-full bg-white border border-amber-200 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="quickAddRecipeFollowUp('${esc(r.id)}','once')" class="bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl transition">⚡ חד-פעמי לשבת זו</button>
+              <button type="button" onclick="quickAddRecipeFollowUp('${esc(r.id)}','permanent')" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl transition">🔁 שמור קבוע במתכון</button>
+            </div>
           </div>
         </div>`;
 
@@ -3846,12 +3864,33 @@
       `);
     };
 
-    window.quickAddRecipeFollowUp = async (recipeId) => {
+    window.quickAddRecipeFollowUp = async (recipeId, mode = 'permanent') => {
       const inp = document.getElementById('rm-quick-fu-input');
       const actionName = (inp?.value || '').trim();
       if (!actionName) return showToast('נא לכתוב את הפעולה (למשל: אפייה לפני שבת)', 'alert');
       const r = state.recipes.find(x => x.id === recipeId);
       if (!r) return;
+      const existingPrep = state.prepItems.find(p => p.recipeId === recipeId);
+
+      if (mode === 'once') {
+        const fullTitle = `${r.title} — ${actionName}`;
+        if (!state.tasks.some(t => t.title === fullTitle && !t.isDone)) {
+          state.tasks.push({
+            id: uid('tsk_once'),
+            title: fullTitle,
+            isDone: false,
+            linkedRecipeId: r.id,
+            isOneTime: true,
+            ...(existingPrep ? { linkedPrepId: existingPrep.id } : {})
+          });
+          await saveTasksToCloud();
+          renderPrepTab();
+        }
+        showToast(`נוספה משימה חד-פעמית לשבת זו: "${actionName}" ⚡`, 'success', 3200);
+        window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1);
+        return;
+      }
+
       const nextActions = [
         ...(Array.isArray(r.followUpActions) ? r.followUpActions : []),
         { id: uid('fa'), actionName, withReminder: false, mode: 'before_shabbat', recipient: 'both', offsetMinutes: 120, fixedDay: 5, fixedTime: '13:00' }
@@ -3859,11 +3898,18 @@
       await updateDoc(doc(db, 'kitchen_recipes', recipeId), { followUpActions: nextActions, updatedAt: Date.now() });
       r.followUpActions = nextActions;
       // אם המנה כבר נמצאת בהכנות לשבת הזו — נוסיף מיד גם ל"דברים שיש לעשות"!
-      const existingPrep = state.prepItems.find(p => p.recipeId === recipeId);
       if (existingPrep) {
         await activateRecipeFollowUps(r, existingPrep.id);
       }
-      showToast(existingPrep ? `הפעולה "${actionName}" נשמרה ונוספה ל"דברים שיש לעשות"! 📝` : `הפעולה "${actionName}" נשמרה במתכון! 📝`, 'success', 3200);
+      showToast(existingPrep ? `הפעולה "${actionName}" נשמרה קבוע ונוספה ל"דברים שיש לעשות"! 🔁` : `הפעולה "${actionName}" נשמרה קבוע במתכון! 🔁`, 'success', 3200);
+      window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1);
+    };
+
+    window.quickRemoveOneTimeRecipeTask = async (recipeId, taskId) => {
+      state.tasks = state.tasks.filter(t => t.id !== taskId);
+      await saveTasksToCloud();
+      renderPrepTab();
+      showToast('המשימה החד-פעמית הוסרה', 'info');
       window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1);
     };
 
@@ -3875,7 +3921,7 @@
       );
       await updateDoc(doc(db, 'kitchen_recipes', recipeId), { followUpActions: nextActions, updatedAt: Date.now() });
       r.followUpActions = nextActions;
-      showToast('הפעולה הוסרה מהמתכון', 'info');
+      showToast('הפעולה הקבועה הוסרה מהמתכון', 'info');
       window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1);
     };
 
@@ -6603,11 +6649,11 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       },
       {
         icon: '⚖️',
-        title: 'מתכון פתוח: מכפיל, גרמים ופעולה אוטומטית',
+        title: 'מתכון פתוח: מכפיל, גרמים ופעולות ל"דברים שיש לעשות"',
         tone: 'amber',
         items: [
           'מכפיל זמני (×0.5 / ×1.5 / ×2 או כל מספר עשרוני) מעדכן את המצרכים והקניות בלי לשנות את המתכון המקורי.',
-          'בתיבה הצהובה שבתוך המתכון מוסיפים פעולה אוטומטית (כמו "אפייה לפני שבת") שתתווסף מעצמה ל"דברים שיש לעשות" בכל פעם שהמתכון נכנס להכנות.',
+          'בתיבה הצהובה שבתוך המתכון אפשר להוסיף פעולה ל"דברים שיש לעשות" ולבחור: ⚡ חד-פעמי לשבת זו (לשבוע הנוכחי בלבד) או 🔁 שמור קבוע במתכון (תיווצר אוטומטית בכל שבת שהמתכון בהכנות).',
           '💡 מצב בישול שומר שהמסך לא ייכבה, ⚖️ ממיר לגרמים לפי כוס 240 מ"ל, ו-⏱️ מפעיל טיימר ישר מהשלב.'
         ]
       },
