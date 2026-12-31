@@ -76,7 +76,7 @@
       <div class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-teal-500 via-cyan-600 to-purple-600 text-white flex items-center justify-center text-3xl shadow-lg animate-pulse">🍲</div>
       <div class="space-y-1">
         <div class="text-lg font-black text-slate-900">המטבח שלנו לשבת</div>
-        <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען גרסה v2.3...</div>
+        <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען גרסה v2.4...</div>
       </div>
       <div id="boot-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-3 text-xs text-right break-words"></div>
       <button id="boot-reset-btn" type="button" onclick="window.__hardResetAppCache()" class="hidden w-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold py-2.5 px-4 rounded-xl shadow-sm transition">🔄 רענן ונקה מטמון</button>
@@ -685,7 +685,7 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, arrayUnion
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v2.3';
+    const APP_VERSION = 'v2.4';
 
     const RECIPE_UNITS = [
       'גרם', 'ק"ג', 'מ"ל', 'ליטר', 'יחידה',
@@ -2902,7 +2902,11 @@
       box.innerHTML = sorted.map(t => `
         <div class="flex items-center justify-between py-2.5 gap-2.5 transition ${t.isDone ? 'opacity-55' : ''}">
           <button onclick="toggleTaskDone('${t.id}')" class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black transition ${t.isDone ? 'bg-purple-600 border-purple-600 text-white' : 'border-slate-300 bg-white'}">${t.isDone ? '✓' : ''}</button>
-          <span onclick="toggleTaskDone('${t.id}')" class="flex-1 text-right text-sm font-bold cursor-pointer ${t.isDone ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(t.title)}</span>
+          <div onclick="toggleTaskDone('${t.id}')" class="flex-1 min-w-0 text-right cursor-pointer">
+            <div class="text-sm font-bold ${t.isDone ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(t.title)}</div>
+            ${t.guestName ? `<span class="inline-block mt-0.5 bg-purple-100 text-purple-900 text-[10px] font-bold px-2 py-0.5 rounded-full">עבור: ${esc(t.guestName)}</span>` : ''}
+            ${t.linkedRecipeId ? `<span class="inline-block mt-0.5 bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full">📖 ממתכון</span>` : ''}
+          </div>
           <button onclick="deleteTask('${t.id}')" title="מחק משימה" class="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs shrink-0">✕</button>
         </div>
       `).join('');
@@ -2967,7 +2971,7 @@
       showToast('רשימת המשימות רוקנה לגמרי');
     };
 
-    // הפעלת פעולות המשך ותזכורות אוטומטיות בעת הוספת מנה להכנות לשבת
+    // הפעלת פעולות המשך אוטומטיות ב"דברים שיש לעשות" (ואם הוגדרה תזכורת — גם תזכורת) בעת הוספת מנה להכנות לשבת
     async function activateRecipeFollowUps(recipe, prepId) {
       const actions = Array.isArray(recipe?.followUpActions) ? recipe.followUpActions.filter(a => a && a.actionName) : [];
       if (!actions.length) return 0;
@@ -2975,12 +2979,14 @@
       const batch = writeBatch(db);
       const now = Date.now();
       let tasksChanged = false;
+      let remindersChanged = false;
       let addedCount = 0;
 
       actions.forEach((fa, idx) => {
         const faKey = fa.id || `fa${idx}`;
         const taskId = `tsk_auto_${prepId}_${faKey}`;
         const remId = `rem_auto_${prepId}_${faKey}`;
+        const createRem = fa.withReminder === true;
         const fullTitle = `${recipe.title} — ${fa.actionName}`;
 
         if (!state.tasks.some(t => t.id === taskId || (t.linkedPrepId === prepId && t.title === fullTitle))) {
@@ -2990,33 +2996,40 @@
             isDone: false,
             linkedPrepId: prepId,
             linkedRecipeId: recipe.id,
-            linkedReminderId: remId
+            ...(createRem ? { linkedReminderId: remId } : {})
           });
           tasksChanged = true;
           addedCount++;
         }
 
-        const fixedDayVal = (fa.fixedDay !== undefined && fa.fixedDay !== null && !Number.isNaN(Number(fa.fixedDay))) ? Number(fa.fixedDay) : 5;
-        batch.set(doc(db, 'kitchen_reminders', remId), {
-          id: remId,
-          title: fullTitle,
-          mode: fa.mode === 'fixed' ? 'fixed' : 'before_shabbat',
-          recipient: ['both', 'nachman', 'ruti'].includes(fa.recipient) ? fa.recipient : 'both',
-          offsetMinutes: Math.max(5, Number(fa.offsetMinutes) || 120),
-          fixedDay: fixedDayVal,
-          fixedTime: fa.fixedTime || '13:00',
-          enabled: true,
-          autoFromPrepId: prepId,
-          autoFromRecipeId: recipe.id,
-          updatedAt: now
-        });
+        if (createRem) {
+          const fixedDayVal = (fa.fixedDay !== undefined && fa.fixedDay !== null && !Number.isNaN(Number(fa.fixedDay))) ? Number(fa.fixedDay) : 5;
+          batch.set(doc(db, 'kitchen_reminders', remId), {
+            id: remId,
+            title: fullTitle,
+            mode: fa.mode === 'fixed' ? 'fixed' : 'before_shabbat',
+            recipient: ['both', 'nachman', 'ruti'].includes(fa.recipient) ? fa.recipient : 'both',
+            offsetMinutes: Math.max(5, Number(fa.offsetMinutes) || 120),
+            fixedDay: fixedDayVal,
+            fixedTime: fa.fixedTime || '13:00',
+            enabled: true,
+            autoFromPrepId: prepId,
+            autoFromRecipeId: recipe.id,
+            updatedAt: now
+          });
+          remindersChanged = true;
+        }
       });
 
       if (tasksChanged) {
         batch.set(doc(db, 'kitchen_meta', 'tasks'), { items: state.tasks, updatedAt: now });
       }
-      await batch.commit();
-      setTimeout(() => window.syncRemindersToAppsScript(false), 350);
+      if (tasksChanged || remindersChanged) {
+        await batch.commit();
+      }
+      if (remindersChanged) {
+        setTimeout(() => window.syncRemindersToAppsScript(false), 350);
+      }
       return addedCount;
     }
 
@@ -3727,12 +3740,28 @@
       const tagsHtml = (r.tags || []).map(t => `<button type="button" data-tag="${esc(t)}" onclick="navigateToRecipeTag(this.dataset.tag, event)" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold px-2 py-0.5 rounded-full cursor-pointer transition">#${esc(t)}</button>`).join('');
       const ingsHtml = renderRecipeIngredientsListHtml(r.ingredients || [], mult, true);
       const stepsHtml = renderRecipeStepsListHtml(r.id, r.steps || []);
-      const followUpsHtml = (r.followUpActions || []).length
-        ? `<div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 space-y-1.5">
-             <div class="text-xs font-extrabold text-amber-900">🔔 פעולות המשך אוטומטיות (מתווספות בהוספה לשבת):</div>
-             ${r.followUpActions.map(fa => `<div class="text-xs text-amber-900 flex items-center justify-between gap-2"><b>• ${esc(fa.actionName)}</b><span class="text-[11px] text-amber-800">${esc(describeReminderTiming(fa))}</span></div>`).join('')}
-           </div>`
-        : '';
+      const followUpsList = Array.isArray(r.followUpActions) ? r.followUpActions : [];
+      const followUpsHtml = `
+        <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-amber-900">📝 פעולות אוטומטיות ל"דברים שיש לעשות":</div>
+          </div>
+          ${followUpsList.length
+            ? `<div class="space-y-1">${followUpsList.map(fa => `
+                <div class="bg-white/90 border border-amber-200/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs text-amber-950">
+                  <div class="min-w-0 flex-1 text-right">
+                    <b>• ${esc(fa.actionName)}</b>
+                    ${fa.withReminder === true ? `<span class="text-[10px] text-amber-700 mr-1">(${esc(describeReminderTiming(fa))})</span>` : ''}
+                  </div>
+                  <button type="button" data-rid="${esc(r.id)}" data-faid="${esc(fa.id || '')}" data-faname="${esc(fa.actionName || '')}" onclick="quickRemoveRecipeFollowUp(this.dataset.rid, this.dataset.faid, this.dataset.faname)" title="הסר פעולה" class="w-6 h-6 rounded-lg text-rose-500 hover:bg-rose-50 text-[11px] font-bold shrink-0">✕</button>
+                </div>
+              `).join('')}</div>`
+            : `<div class="text-[11px] text-amber-800/80">כשמתכון זה נכנס להכנות לשבת, הפעולות כאן יתווספו אוטומטית ל"דברים שיש לעשות" (למשל: אפייה לפני שבת).</div>`}
+          <div class="flex gap-1.5 pt-0.5">
+            <input type="text" id="rm-quick-fu-input" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddRecipeFollowUp('${esc(r.id)}');}" placeholder="למשל: אפייה לפני שבת / לשים על הפלטה..." class="flex-1 min-w-0 bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <button type="button" onclick="quickAddRecipeFollowUp('${esc(r.id)}')" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shrink-0 transition">+ הוסף</button>
+          </div>
+        </div>`;
 
       window.openModal(r.title, `
         <div class="space-y-4">
@@ -3781,6 +3810,39 @@
           </div>
         </div>
       `);
+    };
+
+    window.quickAddRecipeFollowUp = async (recipeId) => {
+      const inp = document.getElementById('rm-quick-fu-input');
+      const actionName = (inp?.value || '').trim();
+      if (!actionName) return showToast('נא לכתוב את הפעולה (למשל: אפייה לפני שבת)', 'alert');
+      const r = state.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      const nextActions = [
+        ...(Array.isArray(r.followUpActions) ? r.followUpActions : []),
+        { id: uid('fa'), actionName, withReminder: false, mode: 'before_shabbat', recipient: 'both', offsetMinutes: 120, fixedDay: 5, fixedTime: '13:00' }
+      ];
+      await updateDoc(doc(db, 'kitchen_recipes', recipeId), { followUpActions: nextActions, updatedAt: Date.now() });
+      r.followUpActions = nextActions;
+      // אם המנה כבר נמצאת בהכנות לשבת הזו — נוסיף מיד גם ל"דברים שיש לעשות"!
+      const existingPrep = state.prepItems.find(p => p.recipeId === recipeId);
+      if (existingPrep) {
+        await activateRecipeFollowUps(r, existingPrep.id);
+      }
+      showToast(existingPrep ? `הפעולה "${actionName}" נשמרה ונוספה ל"דברים שיש לעשות"! 📝` : `הפעולה "${actionName}" נשמרה במתכון! 📝`, 'success', 3200);
+      window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1);
+    };
+
+    window.quickRemoveRecipeFollowUp = async (recipeId, faId, faName) => {
+      const r = state.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      const nextActions = (Array.isArray(r.followUpActions) ? r.followUpActions : []).filter(fa =>
+        faId ? fa.id !== faId : fa.actionName !== faName
+      );
+      await updateDoc(doc(db, 'kitchen_recipes', recipeId), { followUpActions: nextActions, updatedAt: Date.now() });
+      r.followUpActions = nextActions;
+      showToast('הפעולה הוסרה מהמתכון', 'info');
+      window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1);
     };
 
     window.sendCurrentRecipeModalToShopping = () => {
@@ -3847,38 +3909,52 @@
       return `<div class="rf-step-sec-row flex gap-1.5 items-center bg-purple-50 border border-purple-200 rounded-xl px-2.5 py-1.5"><span class="text-xs font-extrabold text-purple-800 shrink-0">📌 שלב/חלק:</span><input type="text" placeholder="למשל: הכנת הבצק / הרכבה" value="${esc(secName)}" class="rf-sec-name flex-1 min-w-0 bg-white border border-purple-200 rounded-lg px-2 py-1 text-xs font-bold text-purple-900"><button type="button" onclick="this.parentElement.remove()" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold shrink-0">✕</button></div>`;
     }
 
-    function renderFollowUpRow(fa = { id: '', actionName: '', mode: 'before_shabbat', offsetMinutes: 120, fixedDay: 5, fixedTime: '13:00', recipient: 'both' }) {
+    function renderFollowUpRow(fa = { id: '', actionName: '', withReminder: false, mode: 'before_shabbat', offsetMinutes: 120, fixedDay: 5, fixedTime: '13:00', recipient: 'both' }) {
       const mode = fa.mode === 'fixed' ? 'fixed' : 'before_shabbat';
       const off = Number(fa.offsetMinutes) || 120;
       const dayVal = (fa.fixedDay !== undefined && fa.fixedDay !== null && !Number.isNaN(Number(fa.fixedDay))) ? Number(fa.fixedDay) : 5;
       const rec = fa.recipient || 'both';
+      const withRem = fa.withReminder === true;
       return `
         <div class="rf-fu-row bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 space-y-2" data-fa-id="${esc(fa.id || uid('fa'))}">
           <div class="flex gap-1.5 items-center">
-            <input type="text" value="${esc(fa.actionName || '')}" placeholder="שם הפעולה (למשל: אפייה / ציפוי וקישוט)" class="rf-fu-name flex-1 min-w-0 bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+            <input type="text" value="${esc(fa.actionName || '')}" placeholder="למשל: אפייה לפני שבת / לשים על הפלטה" class="rf-fu-name flex-1 min-w-0 bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-xs font-bold">
             <button type="button" onclick="this.closest('.rf-fu-row').remove()" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold shrink-0">✕</button>
           </div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <select onchange="toggleFollowUpRowMode(this)" class="rf-fu-mode bg-white border border-amber-200 rounded-lg px-2 py-1.5 text-[11px] font-bold">
-              <option value="before_shabbat" ${mode === 'before_shabbat' ? 'selected' : ''}>🕯️ לפני שבת</option>
-              <option value="fixed" ${mode === 'fixed' ? 'selected' : ''}>📅 יום ושעה</option>
-            </select>
-            <select class="rf-fu-recipient bg-white border border-amber-200 rounded-lg px-2 py-1.5 text-[11px] font-bold">
-              <option value="both" ${rec === 'both' ? 'selected' : ''}>👫 שניהם</option>
-              <option value="nachman" ${rec === 'nachman' ? 'selected' : ''}>👨🏻 נחמן</option>
-              <option value="ruti" ${rec === 'ruti' ? 'selected' : ''}>👩🏻 רותי</option>
-            </select>
-          </div>
-          <div class="rf-fu-before ${mode === 'before_shabbat' ? 'grid' : 'hidden'} grid-cols-2 gap-1.5">
-            <div class="flex items-center gap-1 bg-white border border-amber-200 rounded-lg px-2 py-1"><span class="text-[10px] text-slate-500">שעות:</span><input type="number" min="0" max="48" value="${Math.floor(off / 60)}" dir="ltr" class="rf-fu-hrs w-full text-xs font-bold text-center focus:outline-none"></div>
-            <div class="flex items-center gap-1 bg-white border border-amber-200 rounded-lg px-2 py-1"><span class="text-[10px] text-slate-500">דק':</span><input type="number" min="0" max="59" value="${off % 60}" dir="ltr" class="rf-fu-mins w-full text-xs font-bold text-center focus:outline-none"></div>
-          </div>
-          <div class="rf-fu-fixed ${mode === 'fixed' ? 'grid' : 'hidden'} grid-cols-2 gap-1.5">
-            <select class="rf-fu-day bg-white border border-amber-200 rounded-lg px-2 py-1 text-[11px] font-bold">${DAYS_HE.map((d, idx) => `<option value="${idx}" ${dayVal === idx ? 'selected' : ''}>יום ${d}</option>`).join('')}</select>
-            <input type="time" value="${esc(fa.fixedTime || '13:00')}" dir="ltr" class="rf-fu-time bg-white border border-amber-200 rounded-lg px-2 py-1 text-xs font-bold">
+          <label class="flex items-center gap-1.5 text-[11px] font-bold text-amber-900 cursor-pointer select-none">
+            <input type="checkbox" class="rf-fu-with-rem w-3.5 h-3.5 accent-amber-600 rounded" ${withRem ? 'checked' : ''} onchange="toggleFollowUpRowReminder(this)">
+            <span>🔔 צור גם תזכורת מתוזמנת (אופציונלי)</span>
+          </label>
+          <div class="rf-fu-rem-box ${withRem ? 'space-y-2' : 'hidden'}">
+            <div class="grid grid-cols-2 gap-1.5">
+              <select onchange="toggleFollowUpRowMode(this)" class="rf-fu-mode bg-white border border-amber-200 rounded-lg px-2 py-1.5 text-[11px] font-bold">
+                <option value="before_shabbat" ${mode === 'before_shabbat' ? 'selected' : ''}>🕯️ לפני שבת</option>
+                <option value="fixed" ${mode === 'fixed' ? 'selected' : ''}>📅 יום ושעה</option>
+              </select>
+              <select class="rf-fu-recipient bg-white border border-amber-200 rounded-lg px-2 py-1.5 text-[11px] font-bold">
+                <option value="both" ${rec === 'both' ? 'selected' : ''}>👫 שניהם</option>
+                <option value="nachman" ${rec === 'nachman' ? 'selected' : ''}>👨🏻 נחמן</option>
+                <option value="ruti" ${rec === 'ruti' ? 'selected' : ''}>👩🏻 רותי</option>
+              </select>
+            </div>
+            <div class="rf-fu-before ${mode === 'before_shabbat' ? 'grid' : 'hidden'} grid-cols-2 gap-1.5">
+              <div class="flex items-center gap-1 bg-white border border-amber-200 rounded-lg px-2 py-1"><span class="text-[10px] text-slate-500">שעות:</span><input type="number" min="0" max="48" value="${Math.floor(off / 60)}" dir="ltr" class="rf-fu-hrs w-full text-xs font-bold text-center focus:outline-none"></div>
+              <div class="flex items-center gap-1 bg-white border border-amber-200 rounded-lg px-2 py-1"><span class="text-[10px] text-slate-500">דק':</span><input type="number" min="0" max="59" value="${off % 60}" dir="ltr" class="rf-fu-mins w-full text-xs font-bold text-center focus:outline-none"></div>
+            </div>
+            <div class="rf-fu-fixed ${mode === 'fixed' ? 'grid' : 'hidden'} grid-cols-2 gap-1.5">
+              <select class="rf-fu-day bg-white border border-amber-200 rounded-lg px-2 py-1 text-[11px] font-bold">${DAYS_HE.map((d, idx) => `<option value="${idx}" ${dayVal === idx ? 'selected' : ''}>יום ${d}</option>`).join('')}</select>
+              <input type="time" value="${esc(fa.fixedTime || '13:00')}" dir="ltr" class="rf-fu-time bg-white border border-amber-200 rounded-lg px-2 py-1 text-xs font-bold">
+            </div>
           </div>
         </div>`;
     }
+
+    window.toggleFollowUpRowReminder = (chk) => {
+      const box = chk.closest('.rf-fu-row')?.querySelector('.rf-fu-rem-box');
+      if (!box) return;
+      box.classList.toggle('hidden', !chk.checked);
+      box.classList.toggle('space-y-2', chk.checked);
+    };
 
     window.toggleFollowUpRowMode = (sel) => {
       const row = sel.closest('.rf-fu-row');
@@ -3890,7 +3966,18 @@
       row.querySelector('.rf-fu-fixed').classList.toggle('grid', isFixed);
     };
 
-    window.addRecipeFollowUpRow = () => document.getElementById('rf-followups-list')?.insertAdjacentHTML('beforeend', renderFollowUpRow());
+    window.addRecipeFollowUpRow = (presetName = '') => {
+      document.getElementById('rf-followups-list')?.insertAdjacentHTML('beforeend', renderFollowUpRow({
+        id: uid('fa'),
+        actionName: String(presetName || ''),
+        withReminder: false,
+        mode: 'before_shabbat',
+        offsetMinutes: 120,
+        fixedDay: 5,
+        fixedTime: '13:00',
+        recipient: 'both'
+      }));
+    };
 
     function renderRecipeFormTagsPicker() {
       const box = document.getElementById('rf-tags-picker');
@@ -4481,12 +4568,27 @@ ${rawText.slice(0, 8000)}`;
             <div id="rf-steps-list" class="space-y-2">${buildStepFormRowsHtml(data.steps)}</div>
           </div>
 
-          <!-- עוד אפשרויות (מקופל כברירת מחדל: תמונה, זמן הכנה, תגיות, פעולות המשך והערות) -->
+          <!-- 5. פעולה אוטומטית ב"דברים שיש לעשות" (כשמוסיפים את המנה להכנות לשבת) -->
+          <div class="bg-amber-50/60 border border-amber-200/90 rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <label class="text-xs font-extrabold text-amber-900">📝 פעולה אוטומטית ל"דברים שיש לעשות"</label>
+                <p class="text-[10px] text-amber-800/80">נוצרת אוטומטית בכל פעם שהמתכון נכנס להכנות לשבת.</p>
+              </div>
+              <button type="button" onclick="addRecipeFollowUpRow()" class="shrink-0 text-[11px] font-extrabold text-amber-900 bg-white hover:bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-lg">+ פעולה</button>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${['אפייה לפני שבת', 'לשים על הפלטה', 'להפשיר מראש', 'ציפוי וקישוט'].map(p => `<button type="button" data-preset="${esc(p)}" onclick="addRecipeFollowUpRow(this.dataset.preset)" class="text-[10px] font-bold bg-white hover:bg-amber-100 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full transition">+ ${esc(p)}</button>`).join('')}
+            </div>
+            <div id="rf-followups-list" class="space-y-2">${(data.followUpActions || []).map(renderFollowUpRow).join('')}</div>
+          </div>
+
+          <!-- עוד אפשרויות (מקופל כברירת מחדל: תמונה, זמן הכנה, תגיות והערות) -->
           <div class="bg-slate-50/80 border border-slate-200 rounded-2xl overflow-hidden">
             <button type="button" onclick="toggleRecipeFormMoreOptions()" class="w-full px-3.5 py-3 flex items-center justify-between gap-2 hover:bg-slate-100/70 transition text-right">
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-slate-800">⚙️ עוד אפשרויות</div>
-                <div class="text-[10px] text-slate-500 truncate mt-0.5">${optionalBadges.length ? esc(optionalBadges.join(' • ')) : 'תמונה, תגיות, זמן הכנה, פעולות המשך והערות'}</div>
+                <div class="text-[10px] text-slate-500 truncate mt-0.5">${optionalBadges.length ? esc(optionalBadges.join(' • ')) : 'תמונה, תגיות, זמן הכנה והערות'}</div>
               </div>
               <svg id="rf-more-options-chevron" class="w-4 h-4 text-slate-500 shrink-0 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </button>
@@ -4518,18 +4620,6 @@ ${rawText.slice(0, 8000)}`;
                   <input type="text" id="rf-new-tag-input" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomFormTag();}" placeholder="תגית חדשה..." class="flex-1 min-w-0 bg-white border border-purple-200 rounded-lg px-2.5 py-1.5 text-xs">
                   <button type="button" onclick="addCustomFormTag()" class="bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">+ הוסף</button>
                 </div>
-              </div>
-
-              <!-- פעולות המשך ותזכורות -->
-              <div class="space-y-2 border-t border-slate-100 pt-2">
-                <div class="flex items-center justify-between gap-2">
-                  <div>
-                    <label class="text-xs font-extrabold text-amber-900">🔔 פעולות המשך ותזכורות (אופציונלי)</label>
-                    <p class="text-[10px] text-slate-500">מתווסף אוטומטית ל"דברים שיש לעשות" + תזכורת כשמוסיפים את המנה לשבת.</p>
-                  </div>
-                  <button type="button" onclick="addRecipeFollowUpRow()" class="shrink-0 text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">+ פעולה</button>
-                </div>
-                <div id="rf-followups-list" class="space-y-2">${(data.followUpActions || []).map(renderFollowUpRow).join('')}</div>
               </div>
 
               <div>
@@ -4654,10 +4744,11 @@ ${rawText.slice(0, 8000)}`;
         }
       });
 
-      // קריאת פעולות המשך ותזכורות (עם תיקון באג יום ראשון = 0)
+      // קריאת פעולות המשך אוטומטיות ל"דברים שיש לעשות" (עם אופציית תזכורת מתוזמנת)
       const followUpActions = [...document.querySelectorAll('.rf-fu-row')].map(row => {
         const actionName = (row.querySelector('.rf-fu-name')?.value || '').trim();
         if (!actionName) return null;
+        const withReminder = Boolean(row.querySelector('.rf-fu-with-rem')?.checked);
         const mode = row.querySelector('.rf-fu-mode')?.value === 'fixed' ? 'fixed' : 'before_shabbat';
         const recipient = row.querySelector('.rf-fu-recipient')?.value || 'both';
         const hrs = Math.max(0, parseInt(row.querySelector('.rf-fu-hrs')?.value, 10) || 0);
@@ -4668,6 +4759,7 @@ ${rawText.slice(0, 8000)}`;
         return {
           id: row.dataset.faId || uid('fa'),
           actionName,
+          withReminder,
           mode,
           recipient,
           offsetMinutes: Math.max(5, hrs * 60 + mins),
@@ -4679,12 +4771,18 @@ ${rawText.slice(0, 8000)}`;
       const id = existingId || uid('rec');
       const now = Date.now();
       try {
-        await setDoc(doc(db, 'kitchen_recipes', id), {
+        const recipeDoc = {
           id, title, category, tags, prepTime, notes,
           imageUrl: state.recipeFormImageUrl || '',
           ingredients, steps, followUpActions, updatedAt: now,
           createdAt: existingId ? (state.recipes.find(r => r.id === existingId)?.createdAt || now) : now
-        });
+        };
+        await setDoc(doc(db, 'kitchen_recipes', id), recipeDoc);
+
+        const existingPrep = state.prepItems.find(p => p.recipeId === id);
+        if (existingPrep && followUpActions.length) {
+          await activateRecipeFollowUps(recipeDoc, existingPrep.id);
+        }
 
         const prevCat = existingId ? state.recipes.find(r => r.id === existingId)?.category : '';
         state.recipeFormImageUrl = '';
@@ -5266,6 +5364,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
         if ((g.notes || '').toLowerCase().includes(q)) return true;
         if ((g.favorites || []).some(f => (f.title || '').toLowerCase().includes(q))) return true;
         if ((g.shoppingItems || []).some(s => (s.name || '').toLowerCase().includes(q))) return true;
+        if ((g.tasks || []).some(t => (t.title || '').toLowerCase().includes(q))) return true;
         return false;
       });
 
@@ -5275,7 +5374,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       }
 
       container.innerHTML = list.map(g => {
-        const favs = g.favorites || [], shopItems = g.shoppingItems || [];
+        const favs = g.favorites || [], shopItems = g.shoppingItems || [], guestTasks = g.tasks || [];
         return `
           <div class="bg-white rounded-2xl p-4 shadow-sm border transition ${g.isComingThisShabbat ? 'border-purple-400 ring-2 ring-purple-100' : 'border-slate-200/80'} space-y-3">
             <div class="flex items-start justify-between gap-2">
@@ -5287,6 +5386,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
               return `<span class="bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-bold px-2.5 py-1 rounded-xl">${f.recipeId ? '📖 ' : ''}${esc(f.title)}${Math.abs(m - 1) >= 0.001 ? ` <span dir="ltr" class="text-purple-700">×${formatScaledNum(m)}</span>` : ''}</span>`;
             }).join('')}</div></div>` : ''}
             ${shopItems.length ? `<div class="space-y-1"><div class="text-[10px] font-extrabold text-slate-400">🛒 ישר לרשימת הקניות:</div><div class="flex flex-wrap gap-1.5">${shopItems.map(si => `<span class="bg-purple-50 border border-purple-200 text-purple-900 text-[11px] font-bold px-2.5 py-1 rounded-xl">🛒 ${esc(si.name)}${si.quantity && String(si.quantity) !== '1' ? ` ×${esc(si.quantity)}` : ''}</span>`).join('')}</div></div>` : ''}
+            ${guestTasks.length ? `<div class="space-y-1"><div class="text-[10px] font-extrabold text-slate-400">📝 לדברים שיש לעשות:</div><div class="flex flex-wrap gap-1.5">${guestTasks.map(gt => `<span class="bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold px-2.5 py-1 rounded-xl">📝 ${esc(gt.title)}</span>`).join('')}</div></div>` : ''}
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
               <span class="text-xs font-extrabold ${g.isComingThisShabbat ? 'text-purple-700' : 'text-slate-600'}">${g.isComingThisShabbat ? '✅ פעיל השבת' : 'להפעיל לשבת זו?'}</span>
               <button onclick="toggleGuestComing('${g.id}')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ${g.isComingThisShabbat ? 'bg-gradient-to-r from-teal-600 to-purple-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'}">${g.isComingThisShabbat ? 'כבה' : 'הדלק'}</button>
@@ -5303,6 +5403,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       const batch = writeBatch(db), now = Date.now();
       const addedGuestRecPairs = [];
       const removedGuestPrepIds = [];
+      let guestTasksChanged = false;
       batch.update(doc(db, 'kitchen_guests', g.id), { isComingThisShabbat: nextOn, updatedAt: now });
       if (nextOn) {
         (g.favorites || []).forEach(fav => {
@@ -5335,6 +5436,15 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
             batch.set(doc(db, 'activeList', docId), { id: docId, masterItemId: null, customName: rawName, name: rawName, categoryId: 'one_time', quantity: qty, note: itemNote, isChecked: false, isOneTime: true, fromGuestIds: [g.id], addedByGuestOnly: true, updatedBy: state.nickname, updatedByEmail: state.user?.email || '', updatedAt: now });
           }
         });
+        (g.tasks || []).forEach(gt => {
+          const title = (gt.title || '').trim();
+          if (!title) return;
+          const exists = state.tasks.some(t => t.fromGuestId === g.id && norm(t.title) === norm(title));
+          if (!exists) {
+            state.tasks.push({ id: uid('tsk'), title, isDone: false, fromGuestId: g.id, guestName: g.name });
+            guestTasksChanged = true;
+          }
+        });
       } else {
         state.prepItems.forEach(p => {
           if (!(p.guestIds || []).includes(g.id)) return;
@@ -5349,6 +5459,12 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
           if (a.addedByGuestOnly && !a.isChecked && nextIds.length === 0) batch.delete(doc(db, 'activeList', a.id));
           else batch.update(doc(db, 'activeList', a.id), { fromGuestIds: nextIds, updatedAt: now });
         });
+        const beforeLen = state.tasks.length;
+        state.tasks = state.tasks.filter(t => !(t.fromGuestId === g.id && !t.isDone));
+        if (state.tasks.length !== beforeLen) guestTasksChanged = true;
+      }
+      if (guestTasksChanged) {
+        batch.set(doc(db, 'kitchen_meta', 'tasks'), { items: state.tasks, updatedAt: now });
       }
       await batch.commit();
       for (const pair of addedGuestRecPairs) await activateRecipeFollowUps(pair.recipe, pair.prepId);
@@ -5629,6 +5745,43 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       if (item) item.note = String(val || '').trim();
     };
 
+    function renderGuestDraftTaskList() {
+      const draft = state.guestFormDraft;
+      const listEl = document.getElementById('gf-tasks-list');
+      const countEl = document.getElementById('gf-tasks-count');
+      if (!draft || !listEl) return;
+      if (countEl) countEl.textContent = `${draft.tasks.length} משימות`;
+      if (!draft.tasks.length) {
+        listEl.innerHTML = `<div class="text-center text-[11px] text-amber-800/70 py-2">עדיין אין משימות — הקלד למטה או בחר מהצעות מהירות</div>`;
+        return;
+      }
+      listEl.innerHTML = draft.tasks.map(t => `
+        <div class="flex items-center gap-2 bg-white border border-amber-200 rounded-xl px-2.5 py-2">
+          <span class="w-5 h-5 rounded-md bg-amber-500 text-white flex items-center justify-center text-[11px] font-black shrink-0">✓</span>
+          <span class="flex-1 min-w-0 text-right text-xs font-bold text-slate-900 truncate">${esc(t.title)}</span>
+          <button type="button" data-tid="${esc(t.id)}" onclick="removeGuestDraftTask(this.dataset.tid)" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold shrink-0">✕</button>
+        </div>
+      `).join('');
+    }
+
+    window.addGuestDraftTask = (presetTitle = '') => {
+      if (!state.guestFormDraft) return;
+      const inp = document.getElementById('gf-new-task-input');
+      const title = String(presetTitle || inp?.value || '').trim();
+      if (!title) return;
+      if (!state.guestFormDraft.tasks.some(t => norm(t.title) === norm(title))) {
+        state.guestFormDraft.tasks.push({ id: uid('gt'), title });
+      }
+      if (!presetTitle && inp) inp.value = '';
+      renderGuestDraftTaskList();
+    };
+
+    window.removeGuestDraftTask = (tid) => {
+      if (!state.guestFormDraft) return;
+      state.guestFormDraft.tasks = state.guestFormDraft.tasks.filter(t => t.id !== tid);
+      renderGuestDraftTaskList();
+    };
+
     window.openGuestFormModal = (guestId = null) => {
       window.clearGuestSearch();
       const g = guestId ? state.guests.find(x => x.id === guestId) : null;
@@ -5657,11 +5810,16 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
         }
       });
 
+      const tasks = (g?.tasks || [])
+        .filter(t => t && String(t.title || '').trim())
+        .map(t => ({ id: t.id || uid('gt'), title: String(t.title).trim() }));
+
       state.guestFormDraft = {
         favRecipes,
         customFavs,
         shopMasters,
         customShops,
+        tasks,
         initialFavIds: new Set(favRecipes.keys()),
         initialShopIds: new Set(shopMasters.keys()),
         favQuery: '',
@@ -5726,6 +5884,25 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
             </div>
           </div>
 
+          <!-- הכנות ומשימות עבור הכרטיס (נכנסות ל"דברים שיש לעשות") -->
+          <div class="bg-amber-50/50 border border-amber-200/90 rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-amber-900">📝 הכנות ומשימות (ל"דברים שיש לעשות")</div>
+                <div class="text-[10px] text-amber-800/80">מתווספות אוטומטית ל"דברים שיש לעשות" כשמדליקים את הכרטיס</div>
+              </div>
+              <span id="gf-tasks-count" class="text-[11px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full shrink-0">${tasks.length} משימות</span>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${['להציע מיטות', 'לפתוח שולחן', 'להוציא חלות', 'להכין מגבות', 'לסדר סלון'].map(p => `<button type="button" data-preset="${esc(p)}" onclick="addGuestDraftTask(this.dataset.preset)" class="text-[10px] font-bold bg-white hover:bg-amber-100 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full transition">+ ${esc(p)}</button>`).join('')}
+            </div>
+            <div id="gf-tasks-list" class="space-y-1.5"></div>
+            <div class="flex gap-1.5 pt-1 border-t border-amber-200/60">
+              <input type="text" id="gf-new-task-input" onkeydown="if(event.key==='Enter'){event.preventDefault();addGuestDraftTask();}" placeholder="+ הוסף הכנה / משימה..." class="flex-1 min-w-0 bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-xs">
+              <button type="button" onclick="addGuestDraftTask()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">הוסף</button>
+            </div>
+          </div>
+
           <div class="flex gap-2 pt-2 border-t border-slate-100 sticky bottom-0 bg-white pb-1">
             <button onclick="saveGuestForm()" class="flex-1 bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white font-extrabold text-sm py-3 rounded-xl shadow-md">💾 שמור כרטיס</button>
             ${g ? `<button onclick="deleteGuest('${g.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs px-4 py-3 rounded-xl">מחק</button>` : ''}
@@ -5735,6 +5912,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
 
       renderGuestDraftFavList();
       renderGuestDraftShopList();
+      renderGuestDraftTaskList();
     };
 
     window.saveGuestForm = async () => {
@@ -5774,16 +5952,20 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
         }))
       ].filter(s => s.name);
 
+      const tasks = (draft?.tasks || [])
+        .map(t => ({ id: t.id || uid('gt'), title: String(t.title || '').trim() }))
+        .filter(t => t.title);
+
       const id = existingId || uid('guest'), prev = existingId ? state.guests.find(x => x.id === existingId) : null;
       try {
         await setDoc(doc(db, 'kitchen_guests', id), {
-          id, name, notes, favorites, shoppingItems,
+          id, name, notes, favorites, shoppingItems, tasks,
           isComingThisShabbat: prev ? Boolean(prev.isComingThisShabbat) : false,
           updatedAt: Date.now()
         });
         state.guestFormDraft = null;
         window.closeModal();
-        showToast(`כרטיס "${name}" נשמר (${favorites.length} מנות, ${shoppingItems.length} קניות)! ✅`, 'success');
+        showToast(`כרטיס "${name}" נשמר (${favorites.length} מנות, ${shoppingItems.length} קניות, ${tasks.length} משימות)! ✅`, 'success');
       } catch (err) {
         showToast(`שגיאה בשמירת הכרטיס: ${err?.message || err}`, 'error', 5000);
       }
