@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shabbat-kitchen-v2.4';
+const CACHE_NAME = 'shabbat-kitchen-v2.5';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -18,16 +18,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const req = event.request;
+  const isNavOrHtml = req.mode === 'navigate' || (req.url && /\/(?:index\.html)?(?:\?.*)?$/.test(req.url));
   event.respondWith(
-    fetch(event.request)
+    fetch(req, isNavOrHtml ? { cache: 'no-cache' } : undefined)
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
         }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(req))
   );
 });
 

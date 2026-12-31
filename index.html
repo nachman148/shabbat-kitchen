@@ -628,6 +628,31 @@
           </div>
         </div>
 
+        <!-- 5. מדריך למשתמש (לפלאפון + צפייה מהירה באפליקציה) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-teal-200/80 overflow-hidden">
+          <button type="button" onclick="toggleSettingsSection('sec-guide')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-teal-50/40 transition">
+            <span class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+              <span>📖 מדריך למשתמש</span>
+              <span class="text-[10px] font-extrabold bg-teal-50 text-teal-700 border border-teal-200 px-2 py-0.5 rounded-full">לפלאפון</span>
+            </span>
+            <svg id="sec-guide-chevron" class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="sec-guide-body" class="hidden border-t border-slate-100 p-4 pt-3 space-y-2.5">
+            <p class="text-xs text-slate-600 leading-relaxed">הסבר פשוט וברור בעברית על כל המסכים באפליקציה, כולל צילומי מסך אמיתיים — מתעדכן אוטומטית עם כל גרסה.</p>
+            <button type="button" onclick="openUserGuideModal()" class="w-full bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 text-white text-xs font-extrabold py-3 px-3 rounded-xl shadow-sm transition">
+              📖 פתח מדריך מהיר כאן באפליקציה
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <a href="./user-guide-mobile.pdf?v=2.5" target="_blank" rel="noopener" class="text-center bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
+                📱 פתח PDF לפלאפון
+              </a>
+              <a href="./user-guide-mobile.pdf?v=2.5" download="מדריך_למשתמש_המטבח_שלנו_לשבת_לפלאפון.pdf" class="text-center bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
+                ⬇️ הורד קובץ PDF
+              </a>
+            </div>
+          </div>
+        </div>
+
         <!-- שורת גרסה נקייה בתחתית + כפתור ניקוי מטמון -->
         <div class="pt-4 pb-3 text-center space-y-2">
           <div class="text-[11px] font-semibold text-slate-400">
@@ -685,7 +710,7 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, arrayUnion
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v2.4';
+    const APP_VERSION = 'v2.5';
 
     const RECIPE_UNITS = [
       'גרם', 'ק"ג', 'מ"ל', 'ליטר', 'יחידה',
@@ -780,8 +805,17 @@
     }
 
     if ('serviceWorker' in navigator) {
+      let swHadController = Boolean(navigator.serviceWorker.controller);
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!swHadController || swReloading) return;
+        swReloading = true;
+        window.location.reload();
+      });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          reg?.update?.().catch(() => {});
+        }).catch(() => {});
       });
       navigator.serviceWorker.addEventListener('message', (ev) => {
         if (ev.data?.type === 'STOP_ALARMS') {
@@ -2702,7 +2736,7 @@
       const nameToAdd = (item.rawNames[0] || item.displayName).trim();
       if (nameToAdd && !state.kitchenSettings.pantryItems.some(p => norm(p) === norm(nameToAdd))) {
         state.kitchenSettings.pantryItems.push(nameToAdd);
-        await setDoc(doc(db, 'kitchen_meta', 'settings'), state.kitchenSettings);
+        await setDoc(doc(db, 'kitchen_meta', 'settings'), { pantryItems: state.kitchenSettings.pantryItems }, { merge: true });
       }
       draft.regular.splice(regularIdx, 1);
       item.inPantry = true;
@@ -6522,6 +6556,153 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
     document.getElementById('recipe-search-clear')?.addEventListener('click', () => { document.getElementById('recipe-search').value = ''; renderRecipesTab(); });
     document.getElementById('guest-search')?.addEventListener('input', () => renderGuestsTab());
     document.getElementById('guest-search-clear')?.addEventListener('click', () => { document.getElementById('guest-search').value = ''; renderGuestsTab(); });
+
+    const USER_GUIDE_SECTIONS = [
+      {
+        icon: '✨',
+        title: 'שגרת שבת מומלצת ב-4 צעדים',
+        tone: 'teal',
+        items: [
+          '1. נכנסים ל-👨‍👩‍👧‍👦 אירוח ומדליקים את כרטיס "שבת לבד בבית" או את האורחים שבאים.',
+          '2. עוברים ל-🕯️ הכנות לשבת, מכוונים מכפילים (למשל ×1.5) ומוסיפים מנות נוספות אם רוצים.',
+          '3. לוחצים 🛒 שלח הכל לקניות — כל המצרכים מתאחדים ונשלחים לרשימת הקניות.',
+          '4. מבשלים ומסמנים ✓ על מנות ומשימות. במוצ"ש לוחצים 🔄 איפוס לשבת הבאה.'
+        ]
+      },
+      {
+        icon: '🕯️',
+        title: 'מסך הבית — הכנות מטבח לשבת',
+        tone: 'slate',
+        items: [
+          'כרטיס השבת למעלה מציג פרשת שבוע, שעת הדלקת נרות, ספירה לאחור ומד התקדמות כולל (מנות + משימות).',
+          'לחיצה על העיגול מסמנת ✓, לחיצה על שם המנה פותחת את המתכון, ולחיצה על ×1 משנה כמות לשבת זו בלבד.',
+          'מחיקת מנה (✕) שואלת גם אם להסיר את מצרכיה שעדיין לא נקנו מרשימת הקניות.',
+          'בתחתית המסך יש כפתור 🔄 איפוס לשבת הבאה שמנקה הכנות, משימות ואורחים למוצ"ש.'
+        ]
+      },
+      {
+        icon: '📝',
+        title: 'דברים שיש לעשות (ומשימות אוטומטיות)',
+        tone: 'purple',
+        items: [
+          'ידנית: מקלידים כל משימה למעלה (למשל "לגהץ חולצות") ולוחצים הוסף.',
+          'אוטומטית ממתכון (📖 ממתכון): כשמנה עם פעולת המשך נכנסת להכנות לשבת — כמו "פאי רועים — אפייה לפני שבת" — המשימה נוצרת כאן מעצמה.',
+          'אוטומטית מכרטיס אורח (עבור: ...): הדלקת כרטיס אורח או "שבת לבד בבית" מוסיפה אוטומטית את כל ההכנות שלו.',
+          'סימון ✓ על מנה בהכנות מטבח לא מוחק את פעולת ההמשך שלה כאן — אבל כיבוי אורח או הסרת מנה כן מנקים אוטומטית את המשימות שלהם.'
+        ]
+      },
+      {
+        icon: '📖',
+        title: 'ספר המתכונים ו-#תגיות לחיצות',
+        tone: 'teal',
+        items: [
+          'שורת החיפוש מוצאת מתכונים לפי שם, לפי מצרך בפנים (למשל "סלמון") או לפי תגית.',
+          'לחיצה על כל תגית סגולה (#חלבי, #סלטים) — גם מתוך מתכון פתוח — עוברת מיד לספר המתכונים ומציגה את כל המתכונים עם אותה תגית.',
+          'כפתורי קיצור משמאל לכל כרטיס: 🕯️ מוסיף להכנות לשבת, 🛒 פותח שליחה חכמה לקניות.'
+        ]
+      },
+      {
+        icon: '⚖️',
+        title: 'מתכון פתוח: מכפיל, גרמים ופעולה אוטומטית',
+        tone: 'amber',
+        items: [
+          'מכפיל זמני (×0.5 / ×1.5 / ×2 או כל מספר עשרוני) מעדכן את המצרכים והקניות בלי לשנות את המתכון המקורי.',
+          'בתיבה הצהובה שבתוך המתכון מוסיפים פעולה אוטומטית (כמו "אפייה לפני שבת") שתתווסף מעצמה ל"דברים שיש לעשות" בכל פעם שהמתכון נכנס להכנות.',
+          '💡 מצב בישול שומר שהמסך לא ייכבה, ⚖️ ממיר לגרמים לפי כוס 240 מ"ל, ו-⏱️ מפעיל טיימר ישר מהשלב.'
+        ]
+      },
+      {
+        icon: '➕',
+        title: 'הוספת מתכון ב-2 שלבים וייבוא AI',
+        tone: 'purple',
+        items: [
+          'שלב 1: לוחצים + מתכון חדש ומדביקים טקסט חופשי בתיבה אחת נקייה — בלי צורך למלא שם, קטגוריה או תגיות מראש.',
+          'שלב 2: האפליקציה מסדרת אוטומטית שם, קטגוריה, שכבות לפי נקודתיים (לבצק:), זמני טיימר והמרה לגרמים בטופס מינימלי של 4 שדות.',
+          'ייבוא AI / קישור: מדביקים קישור מאתר, בלוג, יוטיוב או צילום מסך של מתכון — והמתכון מתמלא אוטומטית.'
+        ]
+      },
+      {
+        icon: '🛒',
+        title: 'שליחה חכמה לרשימת הקניות',
+        tone: 'teal',
+        items: [
+          'מאחדת מצרכים משותפים מכמה מתכונים כולל מכפילים, משייכת למחלקה בסופר ומחשבת כמות אריזות.',
+          'אפשר להוריד סימון ממה שכבר בבית, לסמן 🚨 דחוף, או לשנות התאמה ב-⇄ שנה / בחר מהמאגר (נשמר גם לפעמים הבאות).',
+          'מזווה קבוע בבית (מלח, שמן, תבלינים) מסונן אוטומטית לתחתית; לחיצה על 🧂 מוסיפה גם פריט חדש למזווה.'
+        ]
+      },
+      {
+        icon: '👨‍👩‍👧‍👦',
+        title: 'אירוח וכרטיס "שבת לבד בבית"',
+        tone: 'purple',
+        items: [
+          'כל כרטיס כולל 3 חלקים: 🍳 מנות להכנות לשבת (עם מכפיל), 🛒 קניות ישירות (שתייה/פיצוחים), ו-📝 הכנות ומשימות.',
+          'טיפ מומלץ: יוצרים פעם אחת כרטיס "🏠 שבת לבד בבית" — ובכל שבת רגילה לוחצים הדלק כדי למלא הכל בשנייה.',
+          'בבניית כרטיס כל המתכונים והקניות פתוחים כרשימת ✓ עם חיפוש מהיר (למשל "שתייה") בלי לאבד סימונים קודמים.'
+        ]
+      },
+      {
+        icon: '⏱️',
+        title: 'טיימרים והגדרות האפליקציה',
+        tone: 'slate',
+        items: [
+          'טיימרים קבועים מופעלים בקליק אחד (אפשר גם כמה במקביל), ומופיעים בסרגל צף בראש כל מסך עם השהיה ו-+1 דק\'.',
+          'בהגדרות (⚙️ למעלה משמאל): בחירת כינוי (נחמן / רותי), עיר וזמני הדלקת נרות, ניהול מזווה קבוע, מדריך PDF לפלאפון ורענון מטמון.'
+        ]
+      }
+    ];
+
+    window.filterUserGuideModal = (query = '') => {
+      const box = document.getElementById('user-guide-sections-box');
+      if (!box) return;
+      const q = String(query || '').trim().toLowerCase();
+      const toneMap = {
+        teal: 'bg-teal-50/70 border-teal-200',
+        purple: 'bg-purple-50/70 border-purple-200',
+        amber: 'bg-amber-50/80 border-amber-200',
+        slate: 'bg-slate-50 border-slate-200'
+      };
+      const filtered = USER_GUIDE_SECTIONS.filter(sec => {
+        if (!q) return true;
+        return sec.title.toLowerCase().includes(q) || sec.items.some(it => it.toLowerCase().includes(q));
+      });
+      if (!filtered.length) {
+        box.innerHTML = `<div class="text-center text-xs text-slate-400 py-6">לא נמצא סעיף מתאים לחיפוש "${esc(query)}"</div>`;
+        return;
+      }
+      box.innerHTML = filtered.map((sec, idx) => `
+        <details ${idx < 2 || q ? 'open' : ''} class="rounded-2xl border ${toneMap[sec.tone] || toneMap.slate} overflow-hidden">
+          <summary class="px-3.5 py-3 text-sm font-extrabold text-slate-900 cursor-pointer select-none flex items-center justify-between list-none">
+            <span>${sec.icon} ${esc(sec.title)}</span>
+            <span class="text-slate-400 text-xs">▾</span>
+          </summary>
+          <ul class="px-4 pb-3 pt-1 space-y-1.5 text-xs text-slate-700 leading-relaxed list-disc list-inside border-t border-black/5">
+            ${sec.items.map(it => `<li>${esc(it)}</li>`).join('')}
+          </ul>
+        </details>
+      `).join('');
+    };
+
+    window.openUserGuideModal = () => {
+      const pdfUrl = `./user-guide-mobile.pdf?v=${encodeURIComponent(APP_VERSION.replace(/^v/i, ''))}`;
+      window.openModal(`📖 מדריך למשתמש (${APP_VERSION})`, `
+        <div class="space-y-3">
+          <div class="bg-gradient-to-l from-teal-600 to-purple-600 text-white rounded-2xl p-3.5 space-y-2">
+            <div class="text-sm font-black">🍲 המטבח שלנו לשבת — מדריך לפלאפון</div>
+            <p class="text-[11.5px] text-white/90 leading-relaxed">אפשר לקרוא כאן בקצרה לפי נושאים, או לפתוח את קובץ ה-PDF המלא לפלאפון שכולל 12 צילומי מסך אמיתיים.</p>
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <a href="${pdfUrl}" target="_blank" rel="noopener" class="text-center bg-white text-teal-800 font-extrabold text-xs py-2 px-2 rounded-xl shadow-xs">📱 פתח PDF עם צילומי מסך</a>
+              <a href="${pdfUrl}" download="מדריך_למשתמש_המטבח_שלנו_לשבת_לפלאפון.pdf" class="text-center bg-white/15 border border-white/30 text-white font-extrabold text-xs py-2 px-2 rounded-xl">⬇️ הורד PDF</a>
+            </div>
+          </div>
+          <div class="relative">
+            <input type="text" id="user-guide-search" oninput="filterUserGuideModal(this.value)" placeholder="🔍 חפש במדריך (למשל: אורח, גרמים, קניות, פעולה...)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium">
+          </div>
+          <div id="user-guide-sections-box" class="space-y-2"></div>
+        </div>
+      `);
+      window.filterUserGuideModal('');
+    };
 
     loadRunningTimers();
   </script>
