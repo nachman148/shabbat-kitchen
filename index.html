@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#0d9488">
+  <meta name="theme-color" content="#5e2279">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="המטבח לשבת">
@@ -22,7 +22,51 @@
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Heebo', 'sans-serif'] }
+          fontFamily: { sans: ['Heebo', 'sans-serif'] },
+          colors: {
+            // סגול לילך רך ועדין (מבוסס על גוון הלילך הפסטלי)
+            teal: {
+              50: '#FAF6FC',
+              100: '#F1E6F7',
+              200: '#E2CEEE',
+              300: '#CFAEE2',
+              400: '#B88AD3',
+              500: '#A36DC3',
+              600: '#8D52B0',
+              700: '#753D96',
+              800: '#5E2C7B',
+              900: '#481F60',
+              950: '#2E1040'
+            },
+            // גווני מעבר סגול-אמטיסט / סחלב בין לילך לחציל
+            cyan: {
+              50: '#F6F0FA',
+              100: '#EBDDF5',
+              200: '#D7BCEB',
+              300: '#BE96DC',
+              400: '#A46FCA',
+              500: '#8B4EB6',
+              600: '#74389D',
+              700: '#612786',
+              800: '#4D1C6C',
+              900: '#3B1354',
+              950: '#260A38'
+            },
+            // סגול חציל עשיר ועמוק
+            purple: {
+              50: '#F4ECF7',
+              100: '#E6D3EE',
+              200: '#CEAFDC',
+              300: '#B385C9',
+              400: '#9157AE',
+              500: '#763694',
+              600: '#5E2279',
+              700: '#4C1863',
+              800: '#3B104E',
+              900: '#2D0A3D',
+              950: '#1D0528'
+            }
+          }
         }
       }
     };
@@ -31,7 +75,7 @@
   <style>
     body {
       font-family: 'Heebo', sans-serif;
-      background-color: #f8fafc;
+      background-color: #f9f6fb;
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior-y: none;
     }
@@ -73,10 +117,10 @@
   <!-- מסך טעינה ראשוני + הגנה ממסך לבן -->
   <div id="boot-loader" class="fixed inset-0 z-[75] bg-gradient-to-b from-teal-50 via-white to-purple-50 flex flex-col items-center justify-center p-6 text-center">
     <div class="w-full max-w-xs space-y-4">
-      <div class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-teal-500 via-cyan-600 to-purple-600 text-white flex items-center justify-center text-3xl shadow-lg animate-pulse">🍲</div>
+      <div class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-teal-400 via-cyan-600 to-purple-700 text-white flex items-center justify-center text-3xl shadow-lg animate-pulse">🍲</div>
       <div class="space-y-1">
         <div class="text-lg font-black text-slate-900">המטבח שלנו לשבת</div>
-        <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען גרסה v2.4...</div>
+        <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען אפליקציה...</div>
       </div>
       <div id="boot-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-3 text-xs text-right break-words"></div>
       <button id="boot-reset-btn" type="button" onclick="window.__hardResetAppCache()" class="hidden w-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold py-2.5 px-4 rounded-xl shadow-sm transition">🔄 רענן ונקה מטמון</button>
@@ -206,20 +250,20 @@
   <div id="app-shell" class="hidden flex-1 flex flex-col">
 
     <!-- כותרת עליונה -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-teal-200/70 shadow-sm">
       <div class="max-w-lg mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-500 via-cyan-600 to-purple-600 text-white flex items-center justify-center shadow-sm text-xl shrink-0">🍲</div>
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-300 via-teal-600 to-purple-800 text-white flex items-center justify-center shadow-sm text-xl shrink-0">🍲</div>
           <div class="min-w-0">
-            <h1 class="text-base font-extrabold text-slate-900 leading-tight truncate">המטבח שלנו לשבת</h1>
+            <h1 class="text-base font-extrabold text-purple-950 leading-tight truncate">המטבח שלנו לשבת</h1>
             <div id="header-shabbat-sub" class="text-[11px] font-semibold text-teal-700 truncate">טוען זמני כניסת שבת...</div>
           </div>
         </div>
-        <button id="btn-header-settings" onclick="openSettingsPage()" title="הגדרות" class="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-teal-50 text-slate-700 flex items-center justify-center text-lg transition shrink-0">⚙️</button>
+        <button id="btn-header-settings" onclick="openSettingsPage()" title="הגדרות" class="w-10 h-10 rounded-2xl bg-teal-50 hover:bg-teal-100 border border-teal-200/70 text-purple-800 flex items-center justify-center text-lg transition shrink-0">⚙️</button>
       </div>
 
       <!-- סרגל טיימרים צף -->
-      <div id="floating-timers-bar" class="hidden bg-gradient-to-r from-purple-700 to-teal-700 text-white px-3 py-2 border-t border-white/15">
+      <div id="floating-timers-bar" class="hidden bg-gradient-to-r from-purple-800 via-cyan-700 to-teal-600 text-white px-3 py-2 border-t border-white/15">
         <div id="floating-timers-list" class="max-w-lg mx-auto flex flex-col gap-1.5"></div>
       </div>
     </header>
@@ -233,17 +277,17 @@
       <section id="tab-prep" class="tab-view space-y-3">
 
         <!-- כרטיס פתיחה מגניב לכבוד שבת קודש -->
-        <div class="relative overflow-hidden bg-gradient-to-br from-teal-600 via-cyan-700 to-purple-800 text-white rounded-3xl p-4 shadow-lg space-y-3">
-          <div class="absolute -top-8 -left-8 w-32 h-32 rounded-full bg-white/10 pointer-events-none"></div>
-          <div class="absolute -bottom-10 -right-10 w-36 h-36 rounded-full bg-purple-400/20 pointer-events-none"></div>
+        <div class="relative overflow-hidden bg-gradient-to-br from-[#C39ED8] via-[#7A3F9B] to-[#3B104E] text-white rounded-3xl p-4 shadow-lg shadow-purple-900/15 space-y-3">
+          <div class="absolute -top-8 -left-8 w-36 h-36 rounded-full bg-[#F1E6F7]/25 pointer-events-none"></div>
+          <div class="absolute -bottom-12 -right-10 w-40 h-40 rounded-full bg-[#A869CC]/25 pointer-events-none"></div>
 
           <div class="relative flex items-start justify-between gap-3">
             <div class="space-y-1 min-w-0">
-              <div class="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-xs text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+              <div class="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-xs text-[11px] font-bold px-2.5 py-0.5 rounded-full">
                 <span>✨</span>
                 <span>לכבוד שבת קודש</span>
               </div>
-              <div id="hero-parasha" class="text-xl font-black leading-tight truncate">שבת שלום!</div>
+              <div id="hero-parasha" class="text-xl font-black leading-tight truncate drop-shadow-xs">שבת שלום!</div>
               <div id="hero-candle-line" class="text-xs font-semibold text-teal-100">טוען זמני כניסת שבת...</div>
             </div>
             <div class="shrink-0 pt-0.5" aria-label="שני פמוטי כסף עם כוסיות זכוכית ושמן זית">
@@ -325,11 +369,11 @@
 
           <!-- ספירה לאחור ומד התקדמות -->
           <div class="relative grid grid-cols-2 gap-2">
-            <div class="bg-white/15 backdrop-blur-xs rounded-2xl px-3 py-2 text-center">
+            <div class="bg-white/15 backdrop-blur-xs border border-white/10 rounded-2xl px-3 py-2 text-center">
               <div class="text-[10px] font-bold text-teal-100">זמן להדלקת נרות</div>
               <div id="hero-countdown" class="text-sm font-black mt-0.5 tracking-tight">--</div>
             </div>
-            <div class="bg-white/15 backdrop-blur-xs rounded-2xl px-3 py-2 text-center">
+            <div class="bg-white/15 backdrop-blur-xs border border-white/10 rounded-2xl px-3 py-2 text-center">
               <div class="text-[10px] font-bold text-teal-100">סטטוס הכנות</div>
               <div id="hero-progress-text" class="text-sm font-black mt-0.5">0 / 0 מוכן</div>
             </div>
@@ -337,7 +381,7 @@
 
           <div class="relative space-y-1">
             <div class="w-full h-2 bg-white/20 rounded-full overflow-hidden">
-              <div id="hero-progress-bar" class="h-full bg-gradient-to-l from-amber-300 to-teal-200 rounded-full transition-all duration-500" style="width: 0%"></div>
+              <div id="hero-progress-bar" class="h-full bg-gradient-to-l from-[#F5E8FC] via-[#D8B4FE] to-amber-200 rounded-full transition-all duration-500" style="width: 0%"></div>
             </div>
             <div class="flex items-center justify-between text-[11px] font-bold text-teal-100">
               <span id="prep-summary-sub">0 מתוך 0 מנות מוכנות</span>
@@ -348,24 +392,24 @@
         </div>
 
         <!-- בורר מהיר: בישולים ומנות מול דברים שיש לעשות -->
-        <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80 grid grid-cols-2 gap-1.5">
-          <button id="subtab-btn-dishes" onclick="switchPrepSubTab('dishes')" class="py-2 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-teal-600 to-cyan-600 text-white shadow-xs transition flex items-center justify-center gap-1.5">
+        <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-teal-200/70 grid grid-cols-2 gap-1.5">
+          <button id="subtab-btn-dishes" onclick="switchPrepSubTab('dishes')" class="py-2 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-teal-400 via-teal-600 to-purple-700 text-white shadow-xs transition flex items-center justify-center gap-1.5">
             <span>🍳</span>
             <span>הכנות מטבח</span>
             <span id="subtab-dishes-count" class="bg-white/25 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
           </button>
-          <button id="subtab-btn-tasks" onclick="switchPrepSubTab('tasks')" class="py-2 px-3 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50 transition flex items-center justify-center gap-1.5">
+          <button id="subtab-btn-tasks" onclick="switchPrepSubTab('tasks')" class="py-2 px-3 rounded-xl text-xs font-bold text-purple-900/75 hover:bg-teal-50 transition flex items-center justify-center gap-1.5">
             <span>📝</span>
             <span>דברים שיש לעשות</span>
-            <span id="subtab-tasks-count" class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+            <span id="subtab-tasks-count" class="bg-teal-100 text-purple-900 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
           </button>
         </div>
 
         <!-- אזור 1: רשימת הכנות המטבח לפי קטגוריות -->
         <div id="prep-dishes-pane" class="space-y-2.5">
           <div id="prep-top-actions" class="hidden flex-wrap gap-2">
-            <button onclick="openAddPrepModal()" class="flex-1 min-w-[120px] bg-gradient-to-r from-teal-600 to-purple-600 hover:from-teal-700 hover:to-purple-700 active:scale-[0.98] text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm transition">+ הוסף מנה</button>
-            <button id="btn-send-all-shopping" onclick="openSmartShoppingModal('all')" class="hidden bg-white hover:bg-teal-50 active:scale-[0.98] border border-teal-200 text-teal-800 font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-xs transition items-center justify-center gap-1.5 shrink-0">
+            <button onclick="openAddPrepModal()" class="flex-1 min-w-[120px] bg-gradient-to-r from-teal-500 via-cyan-600 to-purple-700 hover:from-teal-600 hover:to-purple-800 active:scale-[0.98] text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm transition">+ הוסף מנה</button>
+            <button id="btn-send-all-shopping" onclick="openSmartShoppingModal('all')" class="hidden bg-white hover:bg-teal-50 active:scale-[0.98] border border-teal-200 text-purple-800 font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-xs transition items-center justify-center gap-1.5 shrink-0">
               <span>🛒</span>
               <span>שלח הכל לקניות</span>
             </button>
@@ -643,10 +687,10 @@
               📖 פתח מדריך מהיר כאן באפליקציה
             </button>
             <div class="grid grid-cols-2 gap-2">
-              <a href="./user-guide-mobile.pdf?v=2.7" target="_blank" rel="noopener" class="text-center bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
+              <a href="./user-guide-mobile.pdf?v=2.0-lilac" target="_blank" rel="noopener" class="text-center bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
                 📱 פתח PDF לפלאפון
               </a>
-              <a href="./user-guide-mobile.pdf?v=2.7" download="מדריך_למשתמש_המטבח_שלנו_לשבת_לפלאפון.pdf" class="text-center bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
+              <a href="./user-guide-mobile.pdf?v=2.0-lilac" download="מדריך_למשתמש_המטבח_שלנו_לשבת_לפלאפון.pdf" class="text-center bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
                 ⬇️ הורד קובץ PDF
               </a>
             </div>
@@ -664,7 +708,7 @@
     </main>
 
     <!-- ניווט תחתון (4 לשוניות) -->
-    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 safe-bottom-nav shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-teal-200/70 safe-bottom-nav shadow-[0_-4px_16px_rgba(94,34,121,0.06)]">
       <div class="max-w-lg mx-auto grid grid-cols-4">
         <button onclick="switchTab('prep')" data-tab="prep" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-teal-600 font-extrabold relative">
           <span class="text-xl leading-none">🕯️</span>
@@ -710,7 +754,7 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, arrayUnion
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v2.7';
+    const APP_VERSION = 'v2.0';
 
     const RECIPE_UNITS = [
       'גרם', 'קילו', 'מ"ל',
@@ -3006,13 +3050,13 @@
       const btnT = document.getElementById('subtab-btn-tasks');
       if (btnD && btnT) {
         btnD.className = !isTasks
-          ? 'py-2 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-teal-600 to-cyan-600 text-white shadow-xs transition flex items-center justify-center gap-1.5'
-          : 'py-2 px-3 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50 transition flex items-center justify-center gap-1.5';
+          ? 'py-2 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-teal-400 via-teal-600 to-purple-700 text-white shadow-xs transition flex items-center justify-center gap-1.5'
+          : 'py-2 px-3 rounded-xl text-xs font-bold text-purple-900/75 hover:bg-teal-50 transition flex items-center justify-center gap-1.5';
         btnT.className = isTasks
-          ? 'py-2 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-purple-600 to-teal-600 text-white shadow-xs transition flex items-center justify-center gap-1.5'
-          : 'py-2 px-3 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50 transition flex items-center justify-center gap-1.5';
-        if (dCnt) dCnt.className = !isTasks ? 'bg-white/25 text-[10px] px-1.5 py-0.5 rounded-full' : 'bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full';
-        if (tCnt) tCnt.className = isTasks ? 'bg-white/25 text-[10px] px-1.5 py-0.5 rounded-full' : 'bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full';
+          ? 'py-2 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-purple-700 via-cyan-600 to-teal-500 text-white shadow-xs transition flex items-center justify-center gap-1.5'
+          : 'py-2 px-3 rounded-xl text-xs font-bold text-purple-900/75 hover:bg-teal-50 transition flex items-center justify-center gap-1.5';
+        if (dCnt) dCnt.className = !isTasks ? 'bg-white/25 text-[10px] px-1.5 py-0.5 rounded-full' : 'bg-teal-100 text-purple-900 text-[10px] px-1.5 py-0.5 rounded-full';
+        if (tCnt) tCnt.className = isTasks ? 'bg-white/25 text-[10px] px-1.5 py-0.5 rounded-full' : 'bg-teal-100 text-purple-900 text-[10px] px-1.5 py-0.5 rounded-full';
       }
 
       document.getElementById('prep-dishes-pane')?.classList.toggle('hidden', isTasks);
@@ -3061,8 +3105,38 @@
         return;
       }
 
+      const renderPrepRowHtml = (it, showCategoryChip = false) => {
+        const rec = it.recipeId ? state.recipes.find(r => r.id === it.recipeId) : null;
+        const hasRecipe = Boolean(rec);
+        const mult = Number(it.multiplier) > 0 ? Number(it.multiplier) : 1;
+        const hasCustomMult = Math.abs(mult - 1) >= 0.001;
+        const hasFollowUp = state.tasks.some(t => t.linkedPrepId === it.id && !t.isDone) || state.reminders.some(r => r.autoFromPrepId === it.id && r.enabled);
+        const guestTags = (it.guestNames || []).map(gn => `<span class="bg-purple-100 text-purple-900 text-[10px] font-bold px-2 py-0.5 rounded-full">עבור: ${esc(gn)}</span>`).join('');
+        return `
+          <div class="flex items-center justify-between px-3.5 py-3 gap-2 transition ${it.isDone ? 'bg-teal-50/35 opacity-75' : ''}">
+            <button onclick="togglePrepDone('${it.id}')" class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black transition ${it.isDone ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'}">${it.isDone ? '✓' : ''}</button>
+            <div class="min-w-0 flex-1 text-right ${hasRecipe ? 'cursor-pointer' : ''}" ${hasRecipe ? `onclick="openRecipeModal('${it.recipeId}', ${mult})"` : ''}>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-bold ${it.isDone ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(it.title)}</span>
+                ${showCategoryChip && it.category ? `<span class="text-[10px] font-bold text-purple-700/80 bg-purple-50 border border-purple-200/70 px-1.5 py-0.5 rounded-md">${esc(it.category)}</span>` : ''}
+                ${hasRecipe ? `<span class="text-[10px] font-extrabold text-teal-700 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded-md">📖 מתכון</span>` : ''}
+                ${hasFollowUp ? `<span class="text-[10px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">🔔 פעולת המשך</span>` : ''}
+              </div>
+              ${guestTags ? `<div class="flex flex-wrap gap-1 mt-1">${guestTags}</div>` : ''}
+              ${it.note ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(it.note)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${hasRecipe ? `<button onclick="openPrepMultiplierModal('${it.id}')" title="שנה הכפלת כמויות לשבת זו" class="px-2 py-1 rounded-lg text-[11px] font-extrabold border transition ${hasCustomMult ? 'bg-purple-600 text-white border-purple-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-purple-50'}" dir="ltr">×${formatScaledNum(mult)}</button>` : ''}
+              <button onclick="deletePrepItem('${it.id}')" title="הסר" class="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs shrink-0">✕</button>
+            </div>
+          </div>`;
+      };
+
+      const pendingItems = state.prepItems.filter(i => !i.isDone);
+      const doneItems = state.prepItems.filter(i => i.isDone);
+
       const grouped = {};
-      state.prepItems.forEach(item => {
+      pendingItems.forEach(item => {
         const cat = item.category || 'כללי';
         if (!grouped[cat]) grouped[cat] = [];
         grouped[cat].push(item);
@@ -3073,44 +3147,41 @@
         return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
       });
 
-      container.innerHTML = cats.map(cat => {
-        const items = grouped[cat].sort((a, b) => Number(a.isDone) - Number(b.isDone));
-        const leftCount = items.filter(i => !i.isDone).length;
+      const sectionsHtml = cats.map(cat => {
+        const items = grouped[cat];
         return `
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-            <div class="bg-gradient-to-l from-teal-50 to-purple-50/70 px-4 py-2 border-b border-teal-100/80 flex items-center justify-between">
+          <div class="bg-white rounded-2xl shadow-sm border border-teal-200/60 overflow-hidden">
+            <div class="bg-gradient-to-l from-teal-50 to-purple-50/80 px-4 py-2 border-b border-teal-100/80 flex items-center justify-between">
               <span class="text-xs font-extrabold text-teal-900">${esc(cat)}</span>
-              <span class="text-[11px] font-bold text-purple-700/80">${leftCount}/${items.length} נשארו</span>
+              <span class="text-[11px] font-bold text-purple-700/80">${items.length === 1 ? 'מנה 1 נשארה' : `${items.length} נשארו`}</span>
             </div>
             <div class="divide-y divide-slate-100">
-              ${items.map(it => {
-                const rec = it.recipeId ? state.recipes.find(r => r.id === it.recipeId) : null;
-                const hasRecipe = Boolean(rec);
-                const mult = Number(it.multiplier) > 0 ? Number(it.multiplier) : 1;
-                const hasCustomMult = Math.abs(mult - 1) >= 0.001;
-                const hasFollowUp = state.tasks.some(t => t.linkedPrepId === it.id && !t.isDone) || state.reminders.some(r => r.autoFromPrepId === it.id && r.enabled);
-                const guestTags = (it.guestNames || []).map(gn => `<span class="bg-purple-100 text-purple-900 text-[10px] font-bold px-2 py-0.5 rounded-full">עבור: ${esc(gn)}</span>`).join('');
-                return `
-                  <div class="flex items-center justify-between px-3.5 py-3 gap-2 transition ${it.isDone ? 'bg-slate-50/80 opacity-60' : ''}">
-                    <button onclick="togglePrepDone('${it.id}')" class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black transition ${it.isDone ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'}">${it.isDone ? '✓' : ''}</button>
-                    <div class="min-w-0 flex-1 text-right ${hasRecipe ? 'cursor-pointer' : ''}" ${hasRecipe ? `onclick="openRecipeModal('${it.recipeId}', ${mult})"` : ''}>
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-sm font-bold ${it.isDone ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(it.title)}</span>
-                        ${hasRecipe ? `<span class="text-[10px] font-extrabold text-teal-700 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded-md">📖 מתכון</span>` : ''}
-                        ${hasFollowUp ? `<span class="text-[10px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">🔔 פעולת המשך</span>` : ''}
-                      </div>
-                      ${guestTags ? `<div class="flex flex-wrap gap-1 mt-1">${guestTags}</div>` : ''}
-                      ${it.note ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(it.note)}</div>` : ''}
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                      ${hasRecipe ? `<button onclick="openPrepMultiplierModal('${it.id}')" title="שנה הכפלת כמויות לשבת זו" class="px-2 py-1 rounded-lg text-[11px] font-extrabold border transition ${hasCustomMult ? 'bg-purple-600 text-white border-purple-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-purple-50'}" dir="ltr">×${formatScaledNum(mult)}</button>` : ''}
-                      <button onclick="deletePrepItem('${it.id}')" title="הסר" class="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs shrink-0">✕</button>
-                    </div>
-                  </div>`;
-              }).join('')}
+              ${items.map(it => renderPrepRowHtml(it, false)).join('')}
             </div>
           </div>`;
-      }).join('');
+      });
+
+      if (!pendingItems.length && doneItems.length) {
+        sectionsHtml.push(`
+          <div class="bg-gradient-to-l from-teal-50 to-purple-50 border border-teal-200/80 rounded-2xl px-4 py-3 text-center text-xs font-extrabold text-purple-900">
+            🎉 כל המנות לשבת מוכנות! שבת שלום!
+          </div>`);
+      }
+
+      if (doneItems.length) {
+        sectionsHtml.push(`
+          <div class="bg-white/90 rounded-2xl shadow-sm border border-purple-200/70 overflow-hidden">
+            <div class="bg-gradient-to-l from-purple-100/70 to-teal-50 px-4 py-2 border-b border-purple-200/60 flex items-center justify-between">
+              <span class="text-xs font-extrabold text-purple-900">✅ בוצע</span>
+              <span class="text-[11px] font-bold text-purple-700/80">${doneItems.length === 1 ? 'מנה 1' : `${doneItems.length} מנות`}</span>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${doneItems.map(it => renderPrepRowHtml(it, true)).join('')}
+            </div>
+          </div>`);
+      }
+
+      container.innerHTML = sectionsHtml.join('');
     }
 
     // סימון V על מנה לא מוחק ולא מכבה את פעולת ההמשך ב"דברים שיש לעשות"
@@ -6455,8 +6526,8 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
         tone: 'slate',
         items: [
           'כרטיס השבת למעלה מציג פרשת שבוע, שעת הדלקת נרות, ספירה לאחור ומד התקדמות כולל (מנות + משימות).',
-          'לחיצה על העיגול מסמנת ✓, לחיצה על שם המנה פותחת את המתכון, ולחיצה על ×1 משנה כמות לשבת זו בלבד.',
-          'מחיקת מנה (✕) שואלת גם אם להסיר את מצרכיה שעדיין לא נקנו מרשימת הקניות.',
+          'המנות שעדיין לא הוכנו מסודרות לפי קטגוריות (סלטים, דגים, מרקים, עיקריות...). ברגע שמסמנים ✓ על מנה — היא עוברת למטה לקטגוריה משותפת "✅ בוצע" כדי שהרשימה תישאר נקייה.',
+          'לחיצה על שם המנה פותחת את המתכון, ולחיצה על ×1 משנה כמות לשבת זו בלבד. מחיקת מנה (✕) שואלת גם אם להסיר את מצרכיה מהקניות.',
           'בתחתית המסך יש כפתור 🔄 איפוס לשבת הבאה שמנקה הכנות, משימות ואורחים למוצ"ש.'
         ]
       },
@@ -6564,7 +6635,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
     };
 
     window.openUserGuideModal = () => {
-      const pdfUrl = `./user-guide-mobile.pdf?v=${encodeURIComponent(APP_VERSION.replace(/^v/i, ''))}`;
+      const pdfUrl = `./user-guide-mobile.pdf?v=2.0-lilac`;
       window.openModal(`📖 מדריך למשתמש (${APP_VERSION})`, `
         <div class="space-y-3">
           <div class="bg-gradient-to-l from-teal-600 to-purple-600 text-white rounded-2xl p-3.5 space-y-2">
