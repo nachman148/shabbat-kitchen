@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-title" content="המטבח לשבת">
   <title>המטבח שלנו לשבת</title>
 
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2.0.1">
+  <link rel="apple-touch-icon" href="./icon-192.png?v=2.0.1">
+  <link rel="manifest" href="./manifest.json?v=2.0.1">
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,7 +73,7 @@
   </script>
 
   <style>
-    body {
+    html, body {
       font-family: 'Heebo', sans-serif;
       background-color: #f9f6fb;
       -webkit-tap-highlight-color: transparent;
@@ -117,7 +117,7 @@
   <!-- מסך טעינה ראשוני + הגנה ממסך לבן -->
   <div id="boot-loader" class="fixed inset-0 z-[75] bg-gradient-to-b from-teal-50 via-white to-purple-50 flex flex-col items-center justify-center p-6 text-center">
     <div class="w-full max-w-xs space-y-4">
-      <div class="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-br from-teal-400 via-cyan-600 to-purple-700 text-white flex items-center justify-center text-3xl shadow-lg animate-pulse">🍲</div>
+      <img src="./icon-192.png?v=2.0.1" alt="המטבח שלנו לשבת" class="w-16 h-16 mx-auto rounded-3xl shadow-lg animate-pulse object-cover">
       <div class="space-y-1">
         <div class="text-lg font-black text-slate-900">המטבח שלנו לשבת</div>
         <div id="boot-loader-msg" class="text-xs font-semibold text-teal-700">טוען אפליקציה...</div>
@@ -224,7 +224,7 @@
   <!-- מסך התחברות Google -->
   <div id="auth-screen" class="hidden fixed inset-0 z-50 bg-gradient-to-b from-teal-50 via-white to-purple-50 flex flex-col items-center justify-center p-5 overflow-y-auto">
     <div class="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-teal-100 p-6 space-y-5 text-center">
-      <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-teal-500 via-cyan-600 to-purple-600 text-white flex items-center justify-center text-4xl shadow-lg">🍲</div>
+      <img src="./icon-192.png?v=2.0.1" alt="המטבח שלנו לשבת" class="w-20 h-20 mx-auto rounded-3xl shadow-lg object-cover">
       <div class="space-y-1">
         <h1 class="text-2xl font-black text-slate-900">המטבח שלנו לשבת</h1>
         <p class="text-sm font-semibold text-teal-700">מתכונים • הכנות לשבת • אירוח • טיימרים</p>
@@ -253,7 +253,7 @@
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-teal-200/70 shadow-sm">
       <div class="max-w-lg mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-300 via-teal-600 to-purple-800 text-white flex items-center justify-center shadow-sm text-xl shrink-0">🍲</div>
+          <img src="./icon-192.png?v=2.0.1" alt="המטבח שלנו לשבת" class="w-10 h-10 rounded-2xl shadow-sm object-cover shrink-0">
           <div class="min-w-0">
             <h1 class="text-base font-extrabold text-purple-950 leading-tight truncate">המטבח שלנו לשבת</h1>
             <div id="header-shabbat-sub" class="text-[11px] font-semibold text-teal-700 truncate">טוען זמני כניסת שבת...</div>
@@ -708,22 +708,22 @@
     </main>
 
     <!-- ניווט תחתון (4 לשוניות) -->
-    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-teal-200/70 safe-bottom-nav shadow-[0_-4px_16px_rgba(94,34,121,0.06)]">
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#faf6fc]/95 backdrop-blur-md border-t-2 border-teal-200/80 safe-bottom-nav shadow-[0_-4px_18px_rgba(94,34,121,0.08)]">
       <div class="max-w-lg mx-auto grid grid-cols-4">
-        <button onclick="switchTab('prep')" data-tab="prep" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-teal-600 font-extrabold relative">
+        <button onclick="switchTab('prep')" data-tab="prep" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-purple-700 font-extrabold relative">
           <span class="text-xl leading-none">🕯️</span>
           <span id="nav-prep-badge" class="hidden absolute top-1.5 right-1/2 translate-x-4 bg-purple-600 text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full items-center justify-center">0</span>
           <span class="text-[11px]">הכנות לשבת</span>
         </button>
-        <button onclick="switchTab('recipes')" data-tab="recipes" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
+        <button onclick="switchTab('recipes')" data-tab="recipes" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-purple-900/55 font-medium">
           <span class="text-xl leading-none">📖</span>
           <span class="text-[11px]">מתכונים</span>
         </button>
-        <button onclick="switchTab('guests')" data-tab="guests" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
+        <button onclick="switchTab('guests')" data-tab="guests" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-purple-900/55 font-medium">
           <span class="text-xl leading-none">👨‍👩‍👧‍👦</span>
           <span class="text-[11px]">אירוח</span>
         </button>
-        <button onclick="switchTab('timers')" data-tab="timers" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium relative">
+        <button onclick="switchTab('timers')" data-tab="timers" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-purple-900/55 font-medium relative">
           <span class="text-xl leading-none">⏱️</span>
           <span id="nav-timer-badge" class="hidden absolute top-1.5 right-1/2 translate-x-4 bg-rose-600 text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full items-center justify-center">0</span>
           <span class="text-[11px]">תזכורות וטיימר</span>
@@ -2799,16 +2799,16 @@
       document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const on = btn.dataset.tab === tab;
-        btn.classList.toggle('text-teal-600', on);
+        btn.classList.toggle('text-purple-700', on);
         btn.classList.toggle('font-extrabold', on);
-        btn.classList.toggle('text-slate-500', !on);
+        btn.classList.toggle('text-purple-900/55', !on);
         btn.classList.toggle('font-medium', !on);
       });
       const gearBtn = document.getElementById('btn-header-settings');
       if (gearBtn) {
         gearBtn.classList.toggle('bg-teal-100', tab === 'settings');
-        gearBtn.classList.toggle('text-teal-800', tab === 'settings');
-        gearBtn.classList.toggle('bg-slate-100', tab !== 'settings');
+        gearBtn.classList.toggle('text-purple-900', tab === 'settings');
+        gearBtn.classList.toggle('bg-teal-50', tab !== 'settings');
       }
       renderCurrentTab();
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -3172,7 +3172,7 @@
         sectionsHtml.push(`
           <div class="bg-white/90 rounded-2xl shadow-sm border border-purple-200/70 overflow-hidden">
             <div class="bg-gradient-to-l from-purple-100/70 to-teal-50 px-4 py-2 border-b border-purple-200/60 flex items-center justify-between">
-              <span class="text-xs font-extrabold text-purple-900">✅ בוצע</span>
+              <span class="text-xs font-extrabold text-purple-900 inline-flex items-center gap-1.5"><span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-purple-700 text-white text-[10px] font-black">✓</span><span>בוצע</span></span>
               <span class="text-[11px] font-bold text-purple-700/80">${doneItems.length === 1 ? 'מנה 1' : `${doneItems.length} מנות`}</span>
             </div>
             <div class="divide-y divide-slate-100">

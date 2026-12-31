@@ -1,5 +1,5 @@
-const CACHE_NAME = 'shabbat-kitchen-v2.0-lilac';
-const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'shabbat-kitchen-v2.0-lilac2';
+const CORE_ASSETS = ['./', './index.html', './manifest.json?v=2.0.1', './icon-192.png?v=2.0.1', './icon-512.png?v=2.0.1'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -19,9 +19,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const req = event.request;
-  const isNavOrHtml = req.mode === 'navigate' || (req.url && /\/(?:index\.html)?(?:\?.*)?$/.test(req.url));
+  const isFreshAsset = req.mode === 'navigate' || (req.url && /\/(?:index\.html|manifest\.json|icon-\d+\.png)?(?:\?.*)?$/.test(req.url));
   event.respondWith(
-    fetch(req, isNavOrHtml ? { cache: 'no-cache' } : undefined)
+    fetch(req, isFreshAsset ? { cache: 'no-cache' } : undefined)
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const clone = res.clone();
