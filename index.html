@@ -108,6 +108,15 @@
     }
     .flame-left { transform-origin: 24px 23px; animation: flameDance 1.9s ease-in-out infinite; }
     .flame-right { transform-origin: 56px 23px; animation: flameDance 2.1s ease-in-out infinite 0.4s; }
+    @keyframes splashFadeIn {
+      from { opacity: 0; transform: scale(1.02); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes splashProgressShrink {
+      from { width: 100%; }
+      to { width: 0%; }
+    }
+    .friday-splash-enter { animation: splashFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -197,6 +206,113 @@
           <button type="button" onclick="snoozeFinishedTimers(2)" class="bg-white/15 hover:bg-white/25 active:scale-[0.98] border border-white/25 text-white font-extrabold text-sm py-3 rounded-2xl transition">⏱️ +2 דקות</button>
           <button type="button" onclick="snoozeFinishedTimers(5)" class="bg-white/15 hover:bg-white/25 active:scale-[0.98] border border-white/25 text-white font-extrabold text-sm py-3 rounded-2xl transition">⏱️ +5 דקות</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- מסך פתיחה לשבת ביום שישי מ-10:00 (מוצג כמה שניות עם נרות מהבהבים וספירה לאחור) -->
+  <div id="friday-shabbat-splash" onclick="dismissFridayShabbatSplash()" class="hidden fixed inset-0 z-[85] bg-gradient-to-br from-teal-700 via-cyan-800 to-purple-950 flex flex-col items-center justify-center p-6 text-white text-center select-none cursor-pointer overflow-hidden">
+    <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-teal-300/15 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-amber-300/10 blur-3xl"></div>
+    <div class="relative w-full max-w-xs space-y-5 friday-splash-enter">
+      <div class="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm border border-white/25 text-teal-50 text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-sm">
+        <span>🕯️</span>
+        <span>יום שישי • שבת מתקרבת</span>
+      </div>
+
+      <!-- פמוטי כסף גדולים עם להבות מהבהבות -->
+      <div class="flex justify-center py-1" aria-hidden="true">
+        <svg width="132" height="142" viewBox="0 0 80 86" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-[0_10px_28px_rgba(254,240,138,0.28)]">
+          <defs>
+            <linearGradient id="splashSilverGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#94a3b8"/>
+              <stop offset="28%" stop-color="#f8fafc"/>
+              <stop offset="52%" stop-color="#cbd5e1"/>
+              <stop offset="78%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#64748b"/>
+            </linearGradient>
+            <linearGradient id="splashOilGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fde047" stop-opacity="0.96"/>
+              <stop offset="55%" stop-color="#eab308" stop-opacity="0.92"/>
+              <stop offset="100%" stop-color="#a16207" stop-opacity="0.94"/>
+            </linearGradient>
+            <linearGradient id="splashGlassGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.58"/>
+              <stop offset="30%" stop-color="#ffffff" stop-opacity="0.48"/>
+              <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.28"/>
+            </linearGradient>
+            <radialGradient id="splashFlameGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.92"/>
+              <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="splashFlameCore" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="#ea580c"/>
+              <stop offset="45%" stop-color="#facc15"/>
+              <stop offset="100%" stop-color="#fef9c3"/>
+            </linearGradient>
+          </defs>
+          <!-- פמוט שמאלי -->
+          <circle cx="24" cy="14" r="14" fill="url(#splashFlameGlow)"/>
+          <g class="flame-left">
+            <path d="M24 5.5 C27.4 11.2 29.4 15.1 28.5 18.8 C27.8 21.8 25.8 23.2 24 23.2 C22.2 23.2 20.2 21.8 19.5 18.8 C18.6 15.1 20.6 11.2 24 5.5Z" fill="url(#splashFlameCore)"/>
+            <path d="M24 11.8 C25.6 15.1 26.2 17.6 25.8 19.5 C25.4 21 24.7 21.7 24 21.7 C23.3 21.7 22.6 21 22.2 19.5 C21.8 17.6 22.4 15.1 24 11.8Z" fill="#fffbeb" opacity="0.92"/>
+          </g>
+          <line x1="24" y1="22.5" x2="24" y2="27" stroke="#451a03" stroke-width="1.3" stroke-linecap="round"/>
+          <path d="M15 24 L33 24 L31.2 42 C31 44.3 28.5 45.8 24 45.8 C19.5 45.8 17 44.3 16.8 42 Z" fill="url(#splashGlassGrad)" stroke="#e0f2fe" stroke-width="1.2"/>
+          <path d="M16.1 33 L31.9 33 L31.2 42 C31 44.1 28.5 45.4 24 45.4 C19.5 45.4 17 44.1 16.8 42 Z" fill="url(#splashOilGrad)"/>
+          <ellipse cx="24" cy="33" rx="7.9" ry="1.4" fill="#fef08a" opacity="0.8"/>
+          <path d="M18.2 26.5 L19 41" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.68"/>
+          <path d="M13 45.2 C13 43.8 17.9 43.8 24 43.8 C30.1 43.8 35 43.8 35 45.2 L32.2 49 C29.5 50.4 18.5 50.4 15.8 49 Z" fill="url(#splashSilverGrad)"/>
+          <ellipse cx="24" cy="51.2" rx="3.8" ry="2.2" fill="url(#splashSilverGrad)"/>
+          <path d="M21 52.8 C21 57 18.8 60.5 18.8 64 C18.8 67.2 20.6 69.5 21 72 L27 72 C27.4 69.5 29.2 67.2 29.2 64 C29.2 60.5 27 57 27 52.8 Z" fill="url(#splashSilverGrad)"/>
+          <ellipse cx="24" cy="63.5" rx="5.5" ry="2.8" fill="url(#splashSilverGrad)"/>
+          <path d="M15.5 72.5 C16.5 70.8 19.8 70.2 24 70.2 C28.2 70.2 31.5 70.8 32.5 72.5 L34.8 78 C34.8 80 13.2 80 13.2 78 Z" fill="url(#splashSilverGrad)"/>
+          <ellipse cx="24" cy="79.2" rx="11.2" ry="2.4" fill="#cbd5e1"/>
+          <ellipse cx="24" cy="78.4" rx="11" ry="1.8" fill="url(#splashSilverGrad)"/>
+          <!-- פמוט ימני -->
+          <circle cx="56" cy="14" r="14" fill="url(#splashFlameGlow)"/>
+          <g class="flame-right">
+            <path d="M56 5.5 C59.4 11.2 61.4 15.1 60.5 18.8 C59.8 21.8 57.8 23.2 56 23.2 C54.2 23.2 52.2 21.8 51.5 18.8 C50.6 15.1 52.6 11.2 56 5.5Z" fill="url(#splashFlameCore)"/>
+            <path d="M56 11.8 C57.6 15.1 58.2 17.6 57.8 19.5 C57.4 21 56.7 21.7 56 21.7 C55.3 21.7 54.6 21 54.2 19.5 C53.8 17.6 54.4 15.1 56 11.8Z" fill="#fffbeb" opacity="0.92"/>
+          </g>
+          <line x1="56" y1="22.5" x2="56" y2="27" stroke="#451a03" stroke-width="1.3" stroke-linecap="round"/>
+          <path d="M47 24 L65 24 L63.2 42 C63 44.3 60.5 45.8 56 45.8 C51.5 45.8 49 44.3 48.8 42 Z" fill="url(#splashGlassGrad)" stroke="#e0f2fe" stroke-width="1.2"/>
+          <path d="M48.1 33 L63.9 33 L63.2 42 C63 44.1 60.5 45.4 56 45.4 C51.5 45.4 49 44.1 48.8 42 Z" fill="url(#splashOilGrad)"/>
+          <ellipse cx="56" cy="33" rx="7.9" ry="1.4" fill="#fef08a" opacity="0.8"/>
+          <path d="M50.2 26.5 L51 41" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.68"/>
+          <path d="M45 45.2 C45 43.8 49.9 43.8 56 43.8 C62.1 43.8 67 43.8 67 45.2 L64.2 49 C61.5 50.4 50.5 50.4 47.8 49 Z" fill="url(#splashSilverGrad)"/>
+          <ellipse cx="56" cy="51.2" rx="3.8" ry="2.2" fill="url(#splashSilverGrad)"/>
+          <path d="M53 52.8 C53 57 50.8 60.5 50.8 64 C50.8 67.2 52.6 69.5 53 72 L59 72 C59.4 69.5 61.2 67.2 61.2 64 C61.2 60.5 59 57 59 52.8 Z" fill="url(#splashSilverGrad)"/>
+          <ellipse cx="56" cy="63.5" rx="5.5" ry="2.8" fill="url(#splashSilverGrad)"/>
+          <path d="M47.5 72.5 C48.5 70.8 51.8 70.2 56 70.2 C60.2 70.2 63.5 70.8 64.5 72.5 L66.8 78 C66.8 80 45.2 80 45.2 78 Z" fill="url(#splashSilverGrad)"/>
+          <ellipse cx="56" cy="79.2" rx="11.2" ry="2.4" fill="#cbd5e1"/>
+          <ellipse cx="56" cy="78.4" rx="11" ry="1.8" fill="url(#splashSilverGrad)"/>
+        </svg>
+      </div>
+
+      <div class="space-y-1">
+        <div id="friday-splash-parasha" class="text-2xl font-black tracking-tight drop-shadow-sm">שבת שלום!</div>
+        <div id="friday-splash-city-line" class="text-xs font-bold text-teal-100/95">הדלקת נרות</div>
+      </div>
+
+      <div class="bg-black/22 backdrop-blur-md border border-white/20 rounded-3xl p-4 space-y-2.5 shadow-xl">
+        <div class="flex items-center justify-between text-xs font-bold text-teal-100 px-1">
+          <span>🕯️ כניסת שבת</span>
+          <span id="friday-splash-candle-time" class="font-mono text-lg font-black text-white" dir="ltr">--:--</span>
+        </div>
+        <div class="h-px bg-white/15"></div>
+        <div class="space-y-1 pt-0.5">
+          <div class="text-[11px] font-bold text-teal-100/90">נותר עד כניסת שבת</div>
+          <div id="friday-splash-countdown" class="text-2xl font-black text-amber-200 tracking-wide">--</div>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <div class="w-40 mx-auto h-1.5 bg-white/20 rounded-full overflow-hidden">
+          <div id="friday-splash-progress" class="h-full bg-gradient-to-l from-amber-200 to-white rounded-full" style="width:100%"></div>
+        </div>
+        <div class="text-[11px] font-semibold text-white/75">הקש בכל מקום להמשך</div>
       </div>
     </div>
   </div>
@@ -687,10 +803,10 @@
               📖 פתח מדריך מהיר כאן באפליקציה
             </button>
             <div class="grid grid-cols-2 gap-2">
-              <a href="./user-guide-mobile.pdf?v=2.0-lilac" target="_blank" rel="noopener" class="text-center bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
+              <a href="./user-guide-mobile.pdf?v=2.1" target="_blank" rel="noopener" class="text-center bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
                 📱 פתח PDF לפלאפון
               </a>
-              <a href="./user-guide-mobile.pdf?v=2.0-lilac" download="מדריך_למשתמש_המטבח_שלנו_לשבת_לפלאפון.pdf" class="text-center bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
+              <a href="./user-guide-mobile.pdf?v=2.1" download="מדריך_למשתמש_המטבח_שלנו_לשבת_לפלאפון.pdf" class="text-center bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
                 ⬇️ הורד קובץ PDF
               </a>
             </div>
@@ -735,12 +851,24 @@
   <!-- מודאל כללי -->
   <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleModalOverlayClick(event)">
     <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3 sticky top-0 bg-white z-10">
-        <h3 id="modal-title" class="text-base font-extrabold text-slate-900 truncate pl-2">כותרת</h3>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold shrink-0">✕</button>
+      <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 sticky top-0 bg-white z-10">
+        <h3 id="modal-title" class="text-base font-extrabold text-slate-900 truncate pl-1 flex-1 min-w-0">כותרת</h3>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div id="modal-header-actions" class="flex items-center gap-1.5"></div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold shrink-0">✕</button>
+        </div>
       </div>
       <div id="modal-body"></div>
     </div>
+  </div>
+
+  <!-- תצוגת מסך מלא לתמונת מתכון מעוצבת -->
+  <div id="recipe-image-lightbox" onclick="closeRecipeImageLightbox()" class="hidden fixed inset-0 z-[95] bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center p-3">
+    <div class="w-full max-w-lg flex items-center justify-between text-white pb-2 px-1">
+      <div id="lightbox-title" class="text-sm font-extrabold truncate"></div>
+      <button type="button" onclick="closeRecipeImageLightbox()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+    </div>
+    <img id="lightbox-img" src="" alt="" onclick="event.stopPropagation()" class="max-w-full max-h-[82vh] rounded-2xl shadow-2xl object-contain border border-white/15">
   </div>
 
   <script type="module">
@@ -754,7 +882,7 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, arrayUnion
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v2.0';
+    const APP_VERSION = 'v2.1';
 
     const RECIPE_UNITS = [
       'גרם', 'קילו', 'מ"ל',
@@ -911,8 +1039,9 @@
       aiImportAbort: null,
       aiImageDataUrl: null,
       recipeFormImageUrl: '',
+      recipeFormCardImageUrl: '',
       smartShopDraft: null,
-      recipeViewModal: { recipeId: null, multiplier: 1 },
+      recipeViewModal: { recipeId: null, multiplier: 1, viewMode: 'list', showMultiplier: false, showFollowUps: false },
       recipeFormTags: [],
       pendingOpenRecipeId: new URLSearchParams(location.search).get('recipe') || '',
       pendingAlarmLabel: new URLSearchParams(location.search).get('alarm') || ''
@@ -1776,15 +1905,36 @@
       }, ms);
     }
 
-    window.openModal = (title, html) => {
+    window.openModal = (title, html, headerActionsHtml = '') => {
       document.getElementById('modal-title').textContent = title;
+      const actionsEl = document.getElementById('modal-header-actions');
+      if (actionsEl) actionsEl.innerHTML = headerActionsHtml || '';
       document.getElementById('modal-body').innerHTML = html;
       document.getElementById('modal-overlay').classList.remove('hidden');
     };
 
     window.closeModal = () => {
       releaseWakeLock();
+      const actionsEl = document.getElementById('modal-header-actions');
+      if (actionsEl) actionsEl.innerHTML = '';
       document.getElementById('modal-overlay').classList.add('hidden');
+    };
+
+    window.openRecipeImageLightbox = (src, title = '') => {
+      if (!src) return;
+      const lb = document.getElementById('recipe-image-lightbox');
+      const img = document.getElementById('lightbox-img');
+      const tEl = document.getElementById('lightbox-title');
+      if (img) img.src = src;
+      if (tEl) tEl.textContent = title || '';
+      if (lb) lb.classList.remove('hidden');
+    };
+
+    window.closeRecipeImageLightbox = () => {
+      const lb = document.getElementById('recipe-image-lightbox');
+      const img = document.getElementById('lightbox-img');
+      if (lb) lb.classList.add('hidden');
+      if (img) img.src = '';
     };
 
     window.handleModalOverlayClick = (e) => {
@@ -2000,6 +2150,7 @@
           };
           renderShabbatHeader();
           renderShabbatHero();
+          maybeShowFridayShabbatSplash(false);
           preScheduleUpcomingRemindersDirectNtfy().catch(() => {});
           if (state.activeTab === 'timers') renderTimersTab();
           if (state.activeTab === 'settings') renderShabbatSettingsPreview();
@@ -2050,6 +2201,118 @@
       cEl.textContent = `הדלקת נרות (${cityName}) בשעה ${formatTimeHHMM(candleDate)}`;
       cdEl.textContent = formatShabbatCountdown(candleDate);
     }
+
+    // --- מסך פתיחה לשבת ביום שישי מ-10:00 (עם נרות מהבהבים וספירה לאחור) ---
+    let fridaySplashDismissTimer = null;
+    let fridaySplashTickInterval = null;
+    let lastFridaySplashShownAt = 0;
+
+    function isFridayFromTenIsrael() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Jerusalem',
+          weekday: 'short',
+          hour: 'numeric',
+          hour12: false
+        }).formatToParts(new Date());
+        const weekday = parts.find(p => p.type === 'weekday')?.value || '';
+        const hour = Number(parts.find(p => p.type === 'hour')?.value || 0);
+        return weekday === 'Fri' && hour >= 10;
+      } catch (e) {
+        const d = new Date();
+        return d.getDay() === 5 && d.getHours() >= 10;
+      }
+    }
+
+    function formatFridaySplashCountdown(candleDate) {
+      const diffMs = candleDate.getTime() - Date.now();
+      if (diffMs <= 0) return 'שבת שלום! 🕯️';
+      const totalSec = Math.floor(diffMs / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hrs > 0) return `${hrs} שע' ו-${mins} דק'`;
+      if (mins > 0) return `${mins} דק' ו-${String(secs).padStart(2, '0')} שנ'`;
+      return `${secs} שניות!`;
+    }
+
+    window.dismissFridayShabbatSplash = () => {
+      if (fridaySplashDismissTimer) { clearTimeout(fridaySplashDismissTimer); fridaySplashDismissTimer = null; }
+      if (fridaySplashTickInterval) { clearInterval(fridaySplashTickInterval); fridaySplashTickInterval = null; }
+      const el = document.getElementById('friday-shabbat-splash');
+      if (!el || el.classList.contains('hidden')) return;
+      el.style.transition = 'opacity 0.28s ease';
+      el.style.opacity = '0';
+      setTimeout(() => {
+        el.classList.add('hidden');
+        el.style.opacity = '';
+        el.style.transition = '';
+      }, 280);
+    };
+
+    function maybeShowFridayShabbatSplash(force = false, customDurationMs = 4200) {
+      const el = document.getElementById('friday-shabbat-splash');
+      const appShell = document.getElementById('app-shell');
+      const alarmOverlay = document.getElementById('timer-alarm-overlay');
+      if (!el || !state.shabbatInfo?.candleDate) return;
+      if (!force) {
+        if (!appShell || appShell.classList.contains('hidden')) return;
+        if (alarmOverlay && !alarmOverlay.classList.contains('hidden')) return;
+        if (!isFridayFromTenIsrael()) return;
+        if (state.shabbatInfo.candleDate.getTime() <= Date.now()) return;
+        if (Date.now() - lastFridaySplashShownAt < 15000) return;
+      }
+
+      lastFridaySplashShownAt = Date.now();
+      const { candleDate, parasha, cityName } = state.shabbatInfo;
+      const pEl = document.getElementById('friday-splash-parasha');
+      const cityEl = document.getElementById('friday-splash-city-line');
+      const timeEl = document.getElementById('friday-splash-candle-time');
+      const cdEl = document.getElementById('friday-splash-countdown');
+      const progEl = document.getElementById('friday-splash-progress');
+
+      if (pEl) pEl.textContent = parasha || 'שבת שלום!';
+      if (cityEl) cityEl.textContent = `הדלקת נרות — ${cityName}`;
+      if (timeEl) timeEl.textContent = formatTimeHHMM(candleDate);
+      if (cdEl) cdEl.textContent = formatFridaySplashCountdown(candleDate);
+
+      if (fridaySplashDismissTimer) clearTimeout(fridaySplashDismissTimer);
+      if (fridaySplashTickInterval) clearInterval(fridaySplashTickInterval);
+
+      el.style.opacity = '';
+      el.style.transition = '';
+      el.classList.remove('hidden');
+
+      if (progEl) {
+        progEl.style.animation = 'none';
+        void progEl.offsetWidth;
+        if (customDurationMs > 0) {
+          progEl.style.animation = `splashProgressShrink ${customDurationMs}ms linear forwards`;
+        } else {
+          progEl.style.width = '68%';
+        }
+      }
+
+      fridaySplashTickInterval = setInterval(() => {
+        if (cdEl && state.shabbatInfo?.candleDate) {
+          cdEl.textContent = formatFridaySplashCountdown(state.shabbatInfo.candleDate);
+        }
+      }, 1000);
+
+      if (customDurationMs > 0) {
+        fridaySplashDismissTimer = setTimeout(() => window.dismissFridayShabbatSplash(), customDurationMs);
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        maybeShowFridayShabbatSplash(false);
+      }
+    });
+
+    window.__showFridaySplashDemo = (durationMs = 0) => {
+      maybeShowFridayShabbatSplash(true, durationMs);
+    };
 
     // =========================================================================
     // 6. מנוע כמויות, הכפלות, איחוד שלבים וגשר חכם לאפליקציית רשימת הקניות
@@ -3564,6 +3827,7 @@
             <div role="button" tabindex="0" onclick="openRecipeModal('${r.id}')" class="flex-1 text-right min-w-0 cursor-pointer">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-extrabold text-slate-900 truncate">${esc(r.title)}</span>
+                ${r.recipeCardImageUrl ? `<span title="יש תמונת מתכון מעוצבת" class="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded">🖼️</span>` : ''}
                 ${hasFollowUps ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">🔔</span>` : ''}
               </div>
               <div class="flex items-center gap-1 flex-wrap mt-1">
@@ -3611,14 +3875,23 @@
       const btn = document.getElementById('btn-wake-lock');
       if (state.wakeLock) {
         await releaseWakeLock();
-        if (btn) { btn.textContent = '💡 מצב בישול: כבוי'; btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-slate-100 border-slate-200 text-slate-700'; }
+        if (btn) {
+          btn.textContent = '💡';
+          btn.title = 'מצב בישול: כבוי (לחץ להשאיר מסך דלוק)';
+          btn.className = 'w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm transition shrink-0';
+        }
+        showToast('מצב בישול כובה', 'info', 1800);
         return;
       }
       if (!('wakeLock' in navigator)) return showToast('הדפדפן לא תומך במניעת כיבוי מסך', 'info');
       try {
         state.wakeLock = await navigator.wakeLock.request('screen');
-        if (btn) { btn.textContent = '🔆 מצב בישול: מסך דלוק'; btn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold border bg-teal-600 border-teal-600 text-white'; }
-        showToast('המסך יישאר דלוק בזמן שהמתכון פתוח');
+        if (btn) {
+          btn.textContent = '🔆';
+          btn.title = 'מצב בישול פעיל: המסך נשאר דלוק';
+          btn.className = 'w-8 h-8 rounded-full bg-purple-600 text-white shadow-sm flex items-center justify-center text-sm transition shrink-0';
+        }
+        showToast('מצב בישול פעיל — המסך יישאר דלוק 🔆');
       } catch (e) {}
     };
 
@@ -3694,32 +3967,398 @@
       if (ingBox) ingBox.innerHTML = renderRecipeIngredientsListHtml(r.ingredients || [], state.recipeViewModal.multiplier);
       const inp = document.getElementById('rm-mult-input');
       if (inp && document.activeElement !== inp) inp.value = formatScaledNum(state.recipeViewModal.multiplier);
+      const isCustom = Math.abs(state.recipeViewModal.multiplier - 1) >= 0.001;
       const noteEl = document.getElementById('rm-mult-active-banner');
       if (noteEl) {
-        const isCustom = Math.abs(state.recipeViewModal.multiplier - 1) >= 0.001;
         noteEl.classList.toggle('hidden', !isCustom);
         noteEl.textContent = `מציג כמויות לפי ×${formatScaledNum(state.recipeViewModal.multiplier)} (המתכון המקורי נשאר ×1)`;
       }
+      const pillLabel = document.getElementById('rm-mult-pill-label');
+      if (pillLabel) pillLabel.textContent = `מכפיל ×${formatScaledNum(state.recipeViewModal.multiplier)}`;
+      const pillBtn = document.getElementById('rm-mult-pill-btn');
+      if (pillBtn) {
+        pillBtn.className = isCustom
+          ? 'flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-extrabold border bg-purple-100 border-purple-300 text-purple-900 transition'
+          : 'flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold border bg-slate-50 hover:bg-purple-50 border-slate-200 text-slate-700 transition';
+      }
     };
 
-    window.openRecipeModal = (recipeId, initialMultiplier = null) => {
+    window.setRecipeModalViewMode = (mode) => {
+      const m = mode === 'image' ? 'image' : 'list';
+      state.recipeViewModal.viewMode = m;
+      const listEl = document.getElementById('rm-view-list');
+      const imgEl = document.getElementById('rm-view-image');
+      const btnList = document.getElementById('rm-tab-list');
+      const btnImg = document.getElementById('rm-tab-image');
+      if (listEl) listEl.classList.toggle('hidden', m !== 'list');
+      if (imgEl) imgEl.classList.toggle('hidden', m !== 'image');
+      if (btnList) {
+        btnList.className = m === 'list'
+          ? 'py-2 rounded-xl text-xs font-extrabold bg-gradient-to-l from-teal-600 to-purple-600 text-white shadow-xs transition'
+          : 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-purple-800 transition';
+      }
+      if (btnImg) {
+        btnImg.className = m === 'image'
+          ? 'py-2 rounded-xl text-xs font-extrabold bg-gradient-to-l from-teal-600 to-purple-600 text-white shadow-xs transition'
+          : 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-purple-800 transition';
+      }
+    };
+
+    window.toggleRecipeToolPanel = (panel) => {
+      const isMult = panel === 'mult';
+      const targetEl = document.getElementById(isMult ? 'rm-mult-panel' : 'rm-followups-panel');
+      const otherEl = document.getElementById(isMult ? 'rm-followups-panel' : 'rm-mult-panel');
+      if (!targetEl) return;
+      const opening = targetEl.classList.contains('hidden');
+      targetEl.classList.toggle('hidden', !opening);
+      if (opening && otherEl) otherEl.classList.add('hidden');
+      state.recipeViewModal.showMultiplier = isMult ? opening : false;
+      state.recipeViewModal.showFollowUps = !isMult ? opening : false;
+    };
+
+    // --- יצירת כרטיס מתכון מעוצב כתמונה (Canvas PNG) ושיתוף לווצאפ / מייל / טלגרם ---
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return [];
+      const lines = [];
+      let line = words[0];
+      for (let i = 1; i < words.length; i++) {
+        const test = line + ' ' + words[i];
+        if (ctx.measureText(test).width <= maxWidth) {
+          line = test;
+        } else {
+          lines.push(line);
+          line = words[i];
+        }
+      }
+      lines.push(line);
+      return lines;
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    async function generateRecipeCardCanvasBlob(recipe, multiplier = 1) {
+      try { await document.fonts?.ready; } catch (e) {}
+      const W = 1080;
+      const PAD = 64;
+      const INNER_W = W - PAD * 2;
+      const mult = Number(multiplier) > 0 ? multiplier : 1;
+      const isScaled = Math.abs(mult - 1) >= 0.001;
+
+      const measureCanvas = document.createElement('canvas');
+      const mCtx = measureCanvas.getContext('2d');
+      mCtx.direction = 'rtl';
+
+      const ingGroups = groupBySectionPreserveOrder(recipe.ingredients || []);
+      const stepGroups = groupBySectionPreserveOrder(recipe.steps || []);
+      const hasIngSec = ingGroups.some(g => g.section);
+      const hasStepSec = stepGroups.some(g => g.section);
+
+      mCtx.font = '900 46px Heebo, sans-serif';
+      const titleLines = wrapCanvasLines(mCtx, recipe.title || 'מתכון', INNER_W - 40);
+
+      mCtx.font = '600 28px Heebo, sans-serif';
+      const ingRenderPlan = [];
+      ingGroups.forEach(g => {
+        if (hasIngSec && g.section) ingRenderPlan.push({ type: 'sec', text: g.section });
+        g.items.forEach(({ item: it }) => {
+          const scaledAmt = scaleAmountText(it.amount, mult);
+          const qty = [scaledAmt, it.unit || ''].filter(Boolean).join(' ');
+          const textLines = wrapCanvasLines(mCtx, it.name || '', qty ? INNER_W - 290 : INNER_W - 80);
+          ingRenderPlan.push({ type: 'ing', lines: textLines.length ? textLines : [''], qty });
+        });
+      });
+
+      mCtx.font = '500 27px Heebo, sans-serif';
+      const stepRenderPlan = [];
+      stepGroups.forEach(g => {
+        if (hasStepSec && g.section) stepRenderPlan.push({ type: 'sec', text: g.section });
+        g.items.forEach(({ item: s, origIdx }) => {
+          const lines = wrapCanvasLines(mCtx, s.text || '', INNER_W - 115);
+          stepRenderPlan.push({ type: 'step', num: origIdx + 1, lines: lines.length ? lines : [''], timer: Number(s.timerMinutes) || 0 });
+        });
+      });
+
+      mCtx.font = '500 24px Heebo, sans-serif';
+      const notesLines = recipe.notes ? wrapCanvasLines(mCtx, recipe.notes, INNER_W - 56) : [];
+
+      // חישוב גובה דינמי מדויק
+      const headerH = 140 + titleLines.length * 56 + 44;
+      let bodyH = 44;
+      // מצרכים
+      bodyH += 56;
+      ingRenderPlan.forEach(item => {
+        bodyH += item.type === 'sec' ? 50 : Math.max(54, item.lines.length * 36 + 22);
+      });
+      bodyH += 36;
+      // אופן ההכנה
+      bodyH += 56;
+      stepRenderPlan.forEach(item => {
+        bodyH += item.type === 'sec' ? 50 : Math.max(70, item.lines.length * 38 + 34);
+      });
+      if (notesLines.length) {
+        bodyH += 30 + notesLines.length * 34 + 48;
+      }
+      const footerH = 92;
+      const totalH = Math.max(760, headerH + bodyH + footerH);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = totalH;
+      const ctx = canvas.getContext('2d');
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+
+      // רקע שמנת-לילך עדין
+      ctx.fillStyle = '#FAF6FC';
+      ctx.fillRect(0, 0, W, totalH);
+
+      // כותרת גרדיאנט לילך-חציל
+      const headerGrad = ctx.createLinearGradient(W, 0, 0, headerH);
+      headerGrad.addColorStop(0, '#8D52B0');
+      headerGrad.addColorStop(0.5, '#74389D');
+      headerGrad.addColorStop(1, '#4C1863');
+      ctx.fillStyle = headerGrad;
+      ctx.fillRect(0, 0, W, headerH);
+
+      // תג מותג עליון
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.font = '700 24px Heebo, sans-serif';
+      ctx.fillText('🕯️ המטבח שלנו לשבת', W - PAD, 42);
+
+      // שם המתכון
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 46px Heebo, sans-serif';
+      let y = 92;
+      titleLines.forEach(line => {
+        ctx.fillText(line, W - PAD, y);
+        y += 56;
+      });
+
+      // שורת פרטים (קטגוריה + זמן + מכפיל)
+      const metaParts = [recipe.category || 'מתכון'];
+      if (recipe.prepTime) metaParts.push(`⏱️ ${recipe.prepTime}`);
+      if (isScaled) metaParts.push(`⚖️ כמות ×${formatScaledNum(mult)}`);
+      ctx.fillStyle = '#F1E6F7';
+      ctx.font = '700 24px Heebo, sans-serif';
+      ctx.fillText(metaParts.join('   •   '), W - PAD, y + 8);
+
+      y = headerH + 38;
+
+      // כותרת מצרכים
+      ctx.fillStyle = '#5E2279';
+      ctx.font = '900 32px Heebo, sans-serif';
+      ctx.fillText('🥣 מצרכים', W - PAD, y);
+      y += 52;
+
+      ingRenderPlan.forEach(item => {
+        if (item.type === 'sec') {
+          ctx.fillStyle = '#753D96';
+          ctx.font = '800 25px Heebo, sans-serif';
+          ctx.fillText(`📌 ${item.text}`, W - PAD - 4, y + 8);
+          y += 46;
+        } else {
+          const rowH = Math.max(48, item.lines.length * 36 + 14);
+          drawRoundedRect(ctx, PAD, y, INNER_W, rowH, 16);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+          ctx.strokeStyle = '#E2CEEE';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // נקודה סגולה
+          ctx.fillStyle = '#8D52B0';
+          ctx.beginPath();
+          ctx.arc(W - PAD - 24, y + 24, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#1E293B';
+          ctx.font = '700 27px Heebo, sans-serif';
+          ctx.textAlign = 'right';
+          item.lines.forEach((ln, idx) => {
+            ctx.fillText(ln, W - PAD - 42, y + 10 + idx * 35);
+          });
+
+          if (item.qty) {
+            ctx.fillStyle = '#5E2279';
+            ctx.font = '800 25px Heebo, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(item.qty, PAD + 22, y + 11);
+            ctx.textAlign = 'right';
+          }
+          y += rowH + 10;
+        }
+      });
+
+      y += 28;
+      // כותרת אופן ההכנה
+      ctx.fillStyle = '#5E2279';
+      ctx.font = '900 32px Heebo, sans-serif';
+      ctx.fillText('👩‍🍳 אופן ההכנה', W - PAD, y);
+      y += 52;
+
+      stepRenderPlan.forEach(item => {
+        if (item.type === 'sec') {
+          ctx.fillStyle = '#753D96';
+          ctx.font = '800 25px Heebo, sans-serif';
+          ctx.fillText(`📌 ${item.text}`, W - PAD - 4, y + 8);
+          y += 46;
+        } else {
+          const boxH = Math.max(62, item.lines.length * 38 + 24);
+          drawRoundedRect(ctx, PAD, y, INNER_W, boxH, 20);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+          ctx.strokeStyle = '#E2CEEE';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // עיגול מספר השלב
+          ctx.fillStyle = '#74389D';
+          ctx.beginPath();
+          ctx.arc(W - PAD - 34, y + 31, 19, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '900 22px Heebo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(item.num), W - PAD - 34, y + 20);
+          ctx.textAlign = 'right';
+
+          ctx.fillStyle = '#1E293B';
+          ctx.font = '500 26px Heebo, sans-serif';
+          item.lines.forEach((ln, idx) => {
+            ctx.fillText(ln, W - PAD - 68, y + 14 + idx * 38);
+          });
+          y += boxH + 12;
+        }
+      });
+
+      if (notesLines.length) {
+        y += 14;
+        const nH = notesLines.length * 34 + 34;
+        drawRoundedRect(ctx, PAD, y, INNER_W, nH, 18);
+        ctx.fillStyle = '#F1E6F7';
+        ctx.fill();
+        ctx.strokeStyle = '#CFAEE2';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#481F60';
+        ctx.font = '700 24px Heebo, sans-serif';
+        notesLines.forEach((ln, idx) => {
+          ctx.fillText((idx === 0 ? '📝 הערות: ' : '') + ln, W - PAD - 24, y + 16 + idx * 34);
+        });
+      }
+
+      // פוטר נקי
+      ctx.fillStyle = '#8D52B0';
+      ctx.font = '700 22px Heebo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🍲 נשלח מתוך אפליקציית "המטבח שלנו לשבת"', W / 2, totalH - 54);
+
+      return await new Promise((resolve) => canvas.toBlob(resolve, 'image/png', 0.95));
+    }
+
+    async function dataUrlOrSrcToBlob(src) {
+      const res = await fetch(src);
+      return await res.blob();
+    }
+
+    window.shareRecipeAsImage = async (recipeId) => {
+      const r = state.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      const mult = (state.recipeViewModal?.recipeId === r.id ? state.recipeViewModal.multiplier : 1) || 1;
+      const safeFileBase = (r.title || 'recipe').replace(/[\\/:*?"<>|]/g, '').trim() || 'recipe';
+      showToast('מכין תמונת מתכון לשיתוף... 📤', 'info', 2000);
+
+      try {
+        let blob = null;
+        let ext = 'png';
+        if (r.recipeCardImageUrl) {
+          blob = await dataUrlOrSrcToBlob(r.recipeCardImageUrl);
+          if (blob?.type === 'image/jpeg') ext = 'jpg';
+          else if (blob?.type === 'image/webp') ext = 'webp';
+        } else {
+          blob = await generateRecipeCardCanvasBlob(r, mult);
+        }
+        if (!blob) throw new Error('לא ניתן ליצור תמונה');
+
+        const mime = blob.type || (ext === 'jpg' ? 'image/jpeg' : 'image/png');
+        const fileName = `${safeFileBase}.${ext}`;
+        const file = new File([blob], fileName, { type: mime });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: r.title,
+              text: `מתכון: ${r.title} — המטבח שלנו לשבת 🕯️`,
+              files: [file]
+            });
+            return;
+          } catch (shareErr) {
+            if (shareErr?.name === 'AbortError') return;
+          }
+        }
+
+        // גיבוי אוטומטי להורדת התמונה (למשל במחשב או בדפדפן שלא תומך בשיתוף קבצים ישיר)
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast('תמונת המתכון הורדה — אפשר לשלוח בווצאפ, מייל או טלגרם! 📤', 'success', 4000);
+      } catch (err) {
+        showToast(`שגיאה בהכנת תמונת השיתוף: ${err?.message || err}`, 'error', 4000);
+      }
+    };
+
+    window.openRecipeModal = (recipeId, initialMultiplier = null, opts = {}) => {
       window.clearRecipeSearch();
       const r = state.recipes.find(x => x.id === recipeId);
       if (!r) return;
       const mult = Number(initialMultiplier) > 0 ? Math.round(Number(initialMultiplier) * 100) / 100 : 1;
-      state.recipeViewModal = { recipeId: r.id, multiplier: mult };
+      const isCustomMult = Math.abs(mult - 1) >= 0.001;
+      const hasGraphic = Boolean(r.recipeCardImageUrl);
+      const startView = (hasGraphic && opts.viewMode === 'image') ? 'image' : 'list';
+      const openFollowUps = Boolean(opts.openFollowUps);
+      const openMult = Boolean(opts.openMult) || isCustomMult;
+
+      state.recipeViewModal = {
+        recipeId: r.id,
+        multiplier: mult,
+        viewMode: startView,
+        showMultiplier: openMult,
+        showFollowUps: openFollowUps
+      };
 
       const tagsHtml = (r.tags || []).map(t => `<button type="button" data-tag="${esc(t)}" onclick="navigateToRecipeTag(this.dataset.tag, event)" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold px-2 py-0.5 rounded-full cursor-pointer transition">#${esc(t)}</button>`).join('');
       const ingsHtml = renderRecipeIngredientsListHtml(r.ingredients || [], mult);
       const stepsHtml = renderRecipeStepsListHtml(r.id, r.steps || []);
       const followUpsList = Array.isArray(r.followUpActions) ? r.followUpActions : [];
       const oneTimeTasksList = state.tasks.filter(t => t.linkedRecipeId === r.id && t.isOneTime);
-      const followUpsHtml = `
-        <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-xs font-extrabold text-amber-900">📝 פעולות ל"דברים שיש לעשות":</div>
-          </div>
-          ${(followUpsList.length || oneTimeTasksList.length)
+      const totalFollowUps = followUpsList.length + oneTimeTasksList.length;
+
+      // כפתורי פעולה קומפקטיים בסרגל הכותרת העליון — משאיר את גוף המתכון נקי לגמרי!
+      const headerActionsHtml = `
+        <button type="button" onclick="shareRecipeAsImage('${esc(r.id)}')" title="שתף מתכון כתמונה (ווצאפ / מייל / טלגרם)" class="w-8 h-8 rounded-full bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 flex items-center justify-center text-sm transition shrink-0">📤</button>
+        <button type="button" id="btn-wake-lock" onclick="toggleWakeLock()" title="${state.wakeLock ? 'מצב בישול פעיל: המסך נשאר דלוק' : 'מצב בישול: כבוי (לחץ להשאיר מסך דלוק)'}" class="w-8 h-8 rounded-full ${state.wakeLock ? 'bg-purple-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'} flex items-center justify-center text-sm transition shrink-0">${state.wakeLock ? '🔆' : '💡'}</button>
+      `;
+
+      const followUpsPanelHtml = `
+        <div id="rm-followups-panel" class="${openFollowUps ? '' : 'hidden'} bg-amber-50/80 border border-amber-200 rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-amber-900">📝 פעולות ל"דברים שיש לעשות":</div>
+          ${totalFollowUps
             ? `<div class="space-y-1">
                 ${followUpsList.map(fa => `
                   <div class="bg-white/90 border border-amber-200/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs text-amber-950">
@@ -3753,47 +4392,87 @@
           </div>
         </div>`;
 
+      const viewToggleHtml = hasGraphic ? `
+        <div class="grid grid-cols-2 gap-1 bg-purple-50/90 border border-purple-200/80 p-1 rounded-2xl">
+          <button type="button" id="rm-tab-list" onclick="setRecipeModalViewMode('list')" class="${startView === 'list' ? 'py-2 rounded-xl text-xs font-extrabold bg-gradient-to-l from-teal-600 to-purple-600 text-white shadow-xs transition' : 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-purple-800 transition'}">📋 הצג כרשימה</button>
+          <button type="button" id="rm-tab-image" onclick="setRecipeModalViewMode('image')" class="${startView === 'image' ? 'py-2 rounded-xl text-xs font-extrabold bg-gradient-to-l from-teal-600 to-purple-600 text-white shadow-xs transition' : 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-purple-800 transition'}">🖼️ הצג כתמונה</button>
+        </div>` : '';
+
+      const imageViewHtml = hasGraphic ? `
+        <div id="rm-view-image" class="${startView === 'image' ? '' : 'hidden'} space-y-3">
+          <div class="relative bg-purple-50/40 rounded-2xl border border-purple-200/80 overflow-hidden shadow-sm">
+            <img src="${esc(r.recipeCardImageUrl)}" onclick="openRecipeImageLightbox(this.src, '${esc(r.title)}')" class="w-full h-auto object-contain cursor-zoom-in block" alt="${esc(r.title)}">
+          </div>
+          <div class="text-center text-[11px] font-semibold text-slate-400">🔍 הקש על התמונה להגדלה למסך מלא</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="shareRecipeAsImage('${esc(r.id)}')" class="bg-gradient-to-l from-teal-600 to-purple-600 hover:opacity-95 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm">📤 שתף תמונה</button>
+            <button type="button" onclick="sendCurrentRecipeModalToShopping()" class="bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-extrabold py-2.5 rounded-xl">🛒 קניות</button>
+            <button type="button" onclick="addCurrentRecipeModalToPrep()" class="bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-extrabold py-2.5 rounded-xl">🕯️ להכנות</button>
+          </div>
+        </div>` : '';
+
       window.openModal(r.title, `
-        <div class="space-y-4">
-          ${r.imageUrl ? `<img src="${esc(r.imageUrl)}" class="w-full max-h-60 object-cover rounded-2xl border border-slate-200 shadow-xs" alt="">` : ''}
-          <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="space-y-3.5">
+          ${viewToggleHtml}
+          ${imageViewHtml}
+
+          <div id="rm-view-list" class="${startView === 'list' ? '' : 'hidden'} space-y-3.5">
+            ${r.imageUrl ? `<img src="${esc(r.imageUrl)}" onclick="openRecipeImageLightbox(this.src, '${esc(r.title)}')" class="w-full max-h-52 object-cover rounded-2xl border border-slate-200 shadow-xs cursor-zoom-in" alt="">` : ''}
+
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="bg-teal-100 text-teal-900 text-xs font-extrabold px-2.5 py-1 rounded-full">${esc(r.category || 'כללי')}</span>
               ${r.prepTime ? `<span class="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-1 rounded-full">⏱️ ${esc(r.prepTime)}</span>` : ''}
               ${tagsHtml}
             </div>
-            <button id="btn-wake-lock" onclick="toggleWakeLock()" class="px-3 py-1.5 rounded-xl text-xs font-bold border bg-slate-100 border-slate-200 text-slate-700">💡 מצב בישול: כבוי</button>
-          </div>
 
-          <!-- סרגל הכפלת כמויות זמני (בלי לשנות מקור) -->
-          <div class="bg-purple-50/70 border border-purple-200/80 rounded-2xl p-2.5 space-y-2">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-xs font-extrabold text-purple-900">⚖️ הכפלת כמויות:</span>
-              <div class="flex items-center gap-1">
-                ${[0.5, 1, 1.5, 2].map(v => `<button type="button" onclick="setRecipeModalMultiplier(${v})" class="px-2 py-1 rounded-lg bg-white hover:bg-purple-100 border border-purple-200 text-[11px] font-extrabold text-purple-900" dir="ltr">×${v}</button>`).join('')}
-                <input type="number" id="rm-mult-input" step="0.1" min="0.1" max="20" value="${formatScaledNum(mult)}" oninput="setRecipeModalMultiplier(this.value)" dir="ltr" class="w-14 bg-white border border-purple-300 rounded-lg px-1.5 py-1 text-xs font-black text-center text-purple-900" title="הקלד כל מכפיל (למשל 1.3)">
-              </div>
+            <!-- שורת פעולה מרכזית נקייה -->
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="sendCurrentRecipeModalToShopping()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm">🛒 שלח לקניות</button>
+              <button onclick="addCurrentRecipeModalToPrep()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm">🕯️ הוסף להכנות לשבת</button>
             </div>
-            <div id="rm-mult-active-banner" class="${Math.abs(mult - 1) >= 0.001 ? '' : 'hidden'} text-[11px] font-bold text-purple-800">מציג כמויות לפי ×${formatScaledNum(mult)} (המתכון המקורי נשאר ×1)</div>
+
+            <!-- שורת כלים מקופלת (משאירה את המצרכים מיד מול העיניים בלי עומס כפתורים) -->
+            <div class="flex items-center gap-2">
+              <button type="button" id="rm-mult-pill-btn" onclick="toggleRecipeToolPanel('mult')" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs ${isCustomMult ? 'font-extrabold border bg-purple-100 border-purple-300 text-purple-900' : 'font-bold border bg-slate-50 hover:bg-purple-50 border-slate-200 text-slate-700'} transition">
+                <span>⚖️</span>
+                <span id="rm-mult-pill-label">מכפיל ×${formatScaledNum(mult)}</span>
+                <span class="text-[10px] opacity-60">▾</span>
+              </button>
+              <button type="button" onclick="toggleRecipeToolPanel('followups')" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs ${totalFollowUps ? 'font-extrabold border bg-amber-50 border-amber-200 text-amber-900' : 'font-bold border bg-slate-50 hover:bg-amber-50 border-slate-200 text-slate-700'} transition">
+                <span>📝</span>
+                <span>פעולות${totalFollowUps ? ` (${totalFollowUps})` : ''}</span>
+                <span class="text-[10px] opacity-60">▾</span>
+              </button>
+            </div>
+
+            <!-- סרגל הכפלת כמויות (נפתח בלחיצה על כפתור המכפיל) -->
+            <div id="rm-mult-panel" class="${openMult ? '' : 'hidden'} bg-purple-50/70 border border-purple-200/80 rounded-2xl p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-extrabold text-purple-900">⚖️ הכפלת כמויות:</span>
+                <div class="flex items-center gap-1">
+                  ${[0.5, 1, 1.5, 2].map(v => `<button type="button" onclick="setRecipeModalMultiplier(${v})" class="px-2 py-1 rounded-lg bg-white hover:bg-purple-100 border border-purple-200 text-[11px] font-extrabold text-purple-900" dir="ltr">×${v}</button>`).join('')}
+                  <input type="number" id="rm-mult-input" step="0.1" min="0.1" max="20" value="${formatScaledNum(mult)}" oninput="setRecipeModalMultiplier(this.value)" dir="ltr" class="w-14 bg-white border border-purple-300 rounded-lg px-1.5 py-1 text-xs font-black text-center text-purple-900" title="הקלד כל מכפיל (למשל 1.3)">
+                </div>
+              </div>
+              <div id="rm-mult-active-banner" class="${isCustomMult ? '' : 'hidden'} text-[11px] font-bold text-purple-800">מציג כמויות לפי ×${formatScaledNum(mult)} (המתכון המקורי נשאר ×1)</div>
+            </div>
+
+            ${followUpsPanelHtml}
+
+            <div class="space-y-2">
+              <h4 class="text-xs font-black text-slate-500">מצרכים</h4>
+              <div id="rm-ings-container" class="space-y-2.5">${ingsHtml}</div>
+            </div>
+            <div class="space-y-2"><h4 class="text-xs font-black text-slate-500">אופן ההכנה</h4><div class="space-y-2.5">${stepsHtml}</div></div>
+            ${r.notes ? `<div class="bg-teal-50 border border-teal-200 rounded-xl p-3 text-xs text-teal-900"><b>הערות:</b> ${esc(r.notes)}</div>` : ''}
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="sendCurrentRecipeModalToShopping()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm">🛒 שלח לקניות</button>
-            <button onclick="addCurrentRecipeModalToPrep()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm">🕯️ הוסף להכנות לשבת</button>
-          </div>
-          ${followUpsHtml}
-          <div class="space-y-2">
-            <h4 class="text-xs font-black text-slate-500">מצרכים</h4>
-            <div id="rm-ings-container" class="space-y-2.5">${ingsHtml}</div>
-          </div>
-          <div class="space-y-2"><h4 class="text-xs font-black text-slate-500">אופן ההכנה</h4><div class="space-y-2.5">${stepsHtml}</div></div>
-          ${r.notes ? `<div class="bg-teal-50 border border-teal-200 rounded-xl p-3 text-xs text-teal-900"><b>הערות:</b> ${esc(r.notes)}</div>` : ''}
           <div class="flex gap-2 pt-2 border-t border-slate-100">
-            <button onclick="openRecipeFormModal('${r.id}')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold py-2.5 rounded-xl">✎ ערוך מתכון / תמונה</button>
+            <button onclick="openRecipeFormModal('${r.id}')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold py-2.5 rounded-xl">✎ ערוך מתכון / תמונה מעוצבת</button>
             <button onclick="deleteRecipe('${r.id}')" class="bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold px-4 py-2.5 rounded-xl">🗑️ מחק</button>
           </div>
         </div>
-      `);
+      `, headerActionsHtml);
     };
 
     window.quickAddRecipeFollowUp = async (recipeId, mode = 'permanent') => {
@@ -3819,7 +4498,7 @@
           renderPrepTab();
         }
         showToast(`נוספה משימה חד-פעמית לשבת זו: "${actionName}" ⚡`, 'success', 3200);
-        window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1);
+        window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1, { openFollowUps: true });
         return;
       }
 
@@ -3834,7 +4513,7 @@
         await activateRecipeFollowUps(r, existingPrep.id);
       }
       showToast(existingPrep ? `הפעולה "${actionName}" נשמרה קבוע ונוספה ל"דברים שיש לעשות"! 🔁` : `הפעולה "${actionName}" נשמרה קבוע במתכון! 🔁`, 'success', 3200);
-      window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1);
+      window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1, { openFollowUps: true });
     };
 
     window.quickRemoveOneTimeRecipeTask = async (recipeId, taskId) => {
@@ -3842,7 +4521,7 @@
       await saveTasksToCloud();
       renderPrepTab();
       showToast('המשימה החד-פעמית הוסרה', 'info');
-      window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1);
+      window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1, { openFollowUps: true });
     };
 
     window.quickRemoveRecipeFollowUp = async (recipeId, faId, faName) => {
@@ -3854,7 +4533,7 @@
       await updateDoc(doc(db, 'kitchen_recipes', recipeId), { followUpActions: nextActions, updatedAt: Date.now() });
       r.followUpActions = nextActions;
       showToast('הפעולה הקבועה הוסרה מהמתכון', 'info');
-      window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1);
+      window.openRecipeModal(recipeId, state.recipeViewModal?.multiplier || 1, { openFollowUps: true });
     };
 
     window.sendCurrentRecipeModalToShopping = () => {
@@ -4519,13 +5198,15 @@ ${rawText.slice(0, 8000)}`;
 
     window.openRecipeFormModal = (recipeId = null, prefill = null, customModalTitle = '') => {
       const existing = recipeId ? state.recipes.find(x => x.id === recipeId) : null;
-      const data = prefill || existing || { id: null, title: '', category: 'סלטים', tags: [], prepTime: '', notes: '', imageUrl: '', ingredients: [{ name: '', amount: '', unit: 'גרם', section: '' }], steps: [{ text: '', timerMinutes: 0, section: '' }], followUpActions: [] };
+      const data = prefill || existing || { id: null, title: '', category: 'סלטים', tags: [], prepTime: '', notes: '', imageUrl: '', recipeCardImageUrl: '', ingredients: [{ name: '', amount: '', unit: 'גרם', section: '' }], steps: [{ text: '', timerMinutes: 0, section: '' }], followUpActions: [] };
       state.recipeFormImageUrl = data.imageUrl || '';
+      state.recipeFormCardImageUrl = data.recipeCardImageUrl || existing?.recipeCardImageUrl || '';
       state.recipeFormTags = [...new Set((data.tags || []).map(t => String(t || '').trim().replace(/^#/, '')).filter(Boolean))];
       const catOpts = RECIPE_CATEGORIES.map(c => `<option value="${c}" ${(data.category || 'כללי') === c ? 'selected' : ''}>${c}</option>`).join('');
 
       const optionalBadges = [];
-      if (state.recipeFormImageUrl) optionalBadges.push('📷 תמונה');
+      if (state.recipeFormCardImageUrl) optionalBadges.push('🖼️ מתכון מעוצב כתמונה');
+      if (state.recipeFormImageUrl) optionalBadges.push('📷 תמונת מנה');
       if (state.recipeFormTags.length) optionalBadges.push(`🏷️ ${state.recipeFormTags.length} תגיות`);
       if (data.prepTime) optionalBadges.push(`⏱️ ${data.prepTime}`);
       if ((data.followUpActions || []).length) optionalBadges.push(`🔔 ${data.followUpActions.length}`);
@@ -4589,25 +5270,39 @@ ${rawText.slice(0, 8000)}`;
             <div id="rf-followups-list" class="space-y-2">${(data.followUpActions || []).map(renderFollowUpRow).join('')}</div>
           </div>
 
-          <!-- עוד אפשרויות (מקופל כברירת מחדל: תמונה, זמן הכנה, תגיות והערות) -->
+          <!-- עוד אפשרויות (מקופל כברירת מחדל: מתכון מעוצב כתמונה, תמונת מנה, זמן הכנה, תגיות והערות) -->
           <div class="bg-slate-50/80 border border-slate-200 rounded-2xl overflow-hidden">
             <button type="button" onclick="toggleRecipeFormMoreOptions()" class="w-full px-3.5 py-3 flex items-center justify-between gap-2 hover:bg-slate-100/70 transition text-right">
               <div class="min-w-0">
-                <div class="text-xs font-extrabold text-slate-800">⚙️ עוד אפשרויות</div>
-                <div class="text-[10px] text-slate-500 truncate mt-0.5">${optionalBadges.length ? esc(optionalBadges.join(' • ')) : 'תמונה, תגיות, זמן הכנה והערות'}</div>
+                <div class="text-xs font-extrabold text-slate-800">⚙️ עוד אפשרויות ותמונות</div>
+                <div class="text-[10px] text-slate-500 truncate mt-0.5">${optionalBadges.length ? esc(optionalBadges.join(' • ')) : 'מתכון מעוצב כתמונה, תמונת מנה, תגיות, זמן הכנה והערות'}</div>
               </div>
               <svg id="rf-more-options-chevron" class="w-4 h-4 text-slate-500 shrink-0 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </button>
 
             <div id="rf-more-options-body" class="hidden border-t border-slate-200 bg-white p-3 space-y-3.5">
-              <!-- העלאת תמונה למתכון -->
+              <!-- העלאת תמונת מתכון מעוצבת (לתצוגת "הצג כתמונה" ולשיתוף) -->
+              <div class="bg-purple-50/60 border border-purple-200/90 rounded-2xl p-3 space-y-2 text-center">
+                <div class="text-right space-y-0.5">
+                  <div class="text-xs font-extrabold text-purple-950">🖼️ מתכון מעוצב כתמונה (לצפייה ושיתוף)</div>
+                  <p class="text-[10px] text-purple-800/80">העלה גרפיקה מעוצבת של המתכון — יופיע כפתור מתחלף "הצג כתמונה / הצג כרשימה" וגם תישלח בשיתוף.</p>
+                </div>
+                <input type="file" id="rf-card-img-input" accept="image/*" class="hidden" onchange="handleRecipeFormCardImage(event)">
+                <div id="rf-card-img-preview-wrap" class="${state.recipeFormCardImageUrl ? '' : 'hidden'} space-y-2">
+                  <img id="rf-card-img-preview" src="${esc(state.recipeFormCardImageUrl)}" class="w-full max-h-48 object-contain rounded-xl border border-purple-200 bg-white" alt="">
+                  <button type="button" onclick="clearRecipeFormCardImage()" class="text-[11px] font-bold text-rose-600 hover:underline">הסר תמונת מתכון מעוצבת</button>
+                </div>
+                <button type="button" onclick="document.getElementById('rf-card-img-input').click()" class="w-full bg-white hover:bg-purple-50 border border-dashed border-purple-400 text-purple-900 text-xs font-extrabold py-2.5 rounded-xl transition">🖼️ העלה תמונת מתכון מעוצבת</button>
+              </div>
+
+              <!-- העלאת תמונת מנה רגילה -->
               <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2 text-center">
                 <input type="file" id="rf-img-input" accept="image/*" class="hidden" onchange="handleRecipeFormImage(event)">
                 <div id="rf-img-preview-wrap" class="${state.recipeFormImageUrl ? '' : 'hidden'} space-y-2">
                   <img id="rf-img-preview" src="${esc(state.recipeFormImageUrl)}" class="w-full max-h-40 object-cover rounded-xl border border-slate-200" alt="">
-                  <button type="button" onclick="clearRecipeFormImage()" class="text-[11px] font-bold text-rose-600 hover:underline">הסר תמונה</button>
+                  <button type="button" onclick="clearRecipeFormImage()" class="text-[11px] font-bold text-rose-600 hover:underline">הסר תמונת מנה</button>
                 </div>
-                <button type="button" onclick="document.getElementById('rf-img-input').click()" class="w-full bg-white hover:bg-teal-50 border border-dashed border-teal-300 text-teal-800 text-xs font-extrabold py-2.5 rounded-xl transition">📷 העלה תמונה למתכון (מהגלריה / מצלמה)</button>
+                <button type="button" onclick="document.getElementById('rf-img-input').click()" class="w-full bg-white hover:bg-teal-50 border border-dashed border-teal-300 text-teal-800 text-xs font-extrabold py-2.5 rounded-xl transition">📷 העלה תמונת מנה (לכרטיס המתכון)</button>
               </div>
 
               <div>
@@ -4652,7 +5347,7 @@ ${rawText.slice(0, 8000)}`;
         const wrap = document.getElementById('rf-img-preview-wrap');
         if (img) img.src = compressed;
         if (wrap) wrap.classList.remove('hidden');
-        showToast('התמונה נטענה בהצלחה', 'info');
+        showToast('תמונת המנה נטענה בהצלחה', 'info');
       };
       reader.readAsDataURL(file);
     };
@@ -4661,6 +5356,36 @@ ${rawText.slice(0, 8000)}`;
       state.recipeFormImageUrl = '';
       document.getElementById('rf-img-preview-wrap')?.classList.add('hidden');
       const img = document.getElementById('rf-img-preview');
+      if (img) img.src = '';
+    };
+
+    window.handleRecipeFormCardImage = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        // איכות גבוהה לשמירה על טקסט חד בגרפיקה, עם הגנת גודל אוטומטית ל-Firestore (<1MB)
+        let compressed = await compressRecipePhoto(reader.result, 1400, 0.85);
+        if (compressed.length > 650000) {
+          compressed = await compressRecipePhoto(reader.result, 1150, 0.76);
+        }
+        if (compressed.length > 780000) {
+          compressed = await compressRecipePhoto(reader.result, 980, 0.7);
+        }
+        state.recipeFormCardImageUrl = compressed;
+        const img = document.getElementById('rf-card-img-preview');
+        const wrap = document.getElementById('rf-card-img-preview-wrap');
+        if (img) img.src = compressed;
+        if (wrap) wrap.classList.remove('hidden');
+        showToast('תמונת המתכון המעוצבת נטענה בהצלחה! 🖼️', 'success');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.clearRecipeFormCardImage = () => {
+      state.recipeFormCardImageUrl = '';
+      document.getElementById('rf-card-img-preview-wrap')?.classList.add('hidden');
+      const img = document.getElementById('rf-card-img-preview');
       if (img) img.src = '';
     };
 
@@ -4759,6 +5484,7 @@ ${rawText.slice(0, 8000)}`;
         const recipeDoc = {
           id, title, category, tags, prepTime, notes,
           imageUrl: state.recipeFormImageUrl || '',
+          recipeCardImageUrl: state.recipeFormCardImageUrl || '',
           ingredients, steps, followUpActions, updatedAt: now,
           createdAt: existingId ? (state.recipes.find(r => r.id === existingId)?.createdAt || now) : now
         };
@@ -4771,6 +5497,7 @@ ${rawText.slice(0, 8000)}`;
 
         const prevCat = existingId ? state.recipes.find(r => r.id === existingId)?.category : '';
         state.recipeFormImageUrl = '';
+        state.recipeFormCardImageUrl = '';
         window.closeModal();
         showToast(existingId ? 'המתכון עודכן!' : 'המתכון נשמר בהצלחה! 📖');
         if (category === WISHLIST_CATEGORY || prevCat === WISHLIST_CATEGORY) {
@@ -6522,13 +7249,13 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
       },
       {
         icon: '🕯️',
-        title: 'מסך הבית — הכנות מטבח לשבת',
+        title: 'מסך הבית ומסך ספירה לאחור ביום שישי',
         tone: 'slate',
         items: [
+          'ביום שישי החל מ-10:00 בבוקר, בכל פעם שפותחים את האפליקציה מוצג לרגע מסך שבת חגיגי עם נרות מהבהבים, שעת כניסת השבת וכמה זמן נותר עד אז (נסגר מעצמו או בהקשה).',
           'כרטיס השבת למעלה מציג פרשת שבוע, שעת הדלקת נרות, ספירה לאחור ומד התקדמות כולל (מנות + משימות).',
           'המנות שעדיין לא הוכנו מסודרות לפי קטגוריות (סלטים, דגים, מרקים, עיקריות...). ברגע שמסמנים ✓ על מנה — היא עוברת למטה לקטגוריה משותפת "✅ בוצע" כדי שהרשימה תישאר נקייה.',
-          'לחיצה על שם המנה פותחת את המתכון, ולחיצה על ×1 משנה כמות לשבת זו בלבד. מחיקת מנה (✕) שואלת גם אם להסיר את מצרכיה מהקניות.',
-          'בתחתית המסך יש כפתור 🔄 איפוס לשבת הבאה שמנקה הכנות, משימות ואורחים למוצ"ש.'
+          'לחיצה על שם המנה פותחת את המתכון, ולחיצה על ×1 משנה כמות לשבת זו בלבד. בתחתית המסך יש כפתור 🔄 איפוס לשבת הבאה למוצ"ש.'
         ]
       },
       {
@@ -6549,17 +7276,17 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
         items: [
           'שורת החיפוש מוצאת מתכונים לפי שם, לפי מצרך בפנים (למשל "סלמון") או לפי תגית.',
           'לחיצה על כל תגית סגולה (#חלבי, #סלטים) — גם מתוך מתכון פתוח — עוברת מיד לספר המתכונים ומציגה את כל המתכונים עם אותה תגית.',
-          'כפתורי קיצור משמאל לכל כרטיס: 🕯️ מוסיף להכנות לשבת, 🛒 פותח שליחה חכמה לקניות.'
+          'מתכון שצורפה אליו תמונה מעוצבת מסומן ב-🖼️. כפתורי הקיצור משמאל: 🕯️ להכנות לשבת, 🛒 לשליחה חכמה לקניות.'
         ]
       },
       {
-        icon: '⚖️',
-        title: 'מתכון פתוח: מכפיל, מצב בישול ופעולות ל"דברים שיש לעשות"',
+        icon: '🖼️',
+        title: 'מתכון פתוח: תצוגה נקייה, הצג כתמונה ושיתוף',
         tone: 'amber',
         items: [
-          'מכפיל זמני (×0.5 / ×1.5 / ×2 או כל מספר עשרוני) מעדכן את המצרכים והקניות בלי לשנות את המתכון המקורי — והמצרכים נשארים בדיוק ביחידות שהוזנו.',
-          'בתיבה הצהובה שבתוך המתכון אפשר להוסיף פעולה ל"דברים שיש לעשות" ולבחור: ⚡ חד-פעמי לשבת זו (לשבוע הנוכחי בלבד) או 🔁 שמור קבוע במתכון (תיווצר אוטומטית בכל שבת שהמתכון בהכנות).',
-          '💡 מצב בישול שומר שהמסך לא ייכבה בזמן שהידיים רטובות, ו-⏱️ מפעיל טיימר ישר מתוך שלבי ההכנה.'
+          'הצג כתמונה / הצג כרשימה: בעריכת המתכון (תחת ⚙️ עוד אפשרויות ותמונות) אפשר להעלות גרפיקה מעוצבת של המתכון — ובראש המתכון יופיע כפתור מתחלף להחלפה חלקה בין הרשימה לתמונה (עם הקשה להגדלה למסך מלא).',
+          '📤 שיתוף כתמונה (בסרגל העליון): שולח ישירות לווצאפ, מייל או טלגרם את התמונה המעוצבת שהעלית — ואם עדיין אין תמונה מעוצבת, האפליקציה יוצרת אוטומטית כרטיס מתכון מעוצב כתמונה!',
+          'תצוגה נקייה בלי עומס כפתורים: 💡 מצב בישול (מסך דלוק) ו-📤 שיתוף נמצאים בסרגל העליון, והכלים ⚖️ מכפיל (×0.5 / ×1.5 / ×2) ו-📝 פעולות ל"דברים שיש לעשות" (⚡ חד-פעמי / 🔁 קבוע) מקופלים לכפתורים קומפקטיים ונפתחים בלחיצה.'
         ]
       },
       {
@@ -6635,19 +7362,19 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
     };
 
     window.openUserGuideModal = () => {
-      const pdfUrl = `./user-guide-mobile.pdf?v=2.0-lilac`;
+      const pdfUrl = `./user-guide-mobile.pdf?v=2.1`;
       window.openModal(`📖 מדריך למשתמש (${APP_VERSION})`, `
         <div class="space-y-3">
           <div class="bg-gradient-to-l from-teal-600 to-purple-600 text-white rounded-2xl p-3.5 space-y-2">
             <div class="text-sm font-black">🍲 המטבח שלנו לשבת — מדריך לפלאפון</div>
-            <p class="text-[11.5px] text-white/90 leading-relaxed">אפשר לקרוא כאן בקצרה לפי נושאים, או לפתוח את קובץ ה-PDF המלא לפלאפון שכולל 12 צילומי מסך אמיתיים.</p>
+            <p class="text-[11.5px] text-white/90 leading-relaxed">אפשר לקרוא כאן בקצרה לפי נושאים, או לפתוח את קובץ ה-PDF המלא לפלאפון שכולל צילומי מסך אמיתיים.</p>
             <div class="grid grid-cols-2 gap-2 pt-0.5">
               <a href="${pdfUrl}" target="_blank" rel="noopener" class="text-center bg-white text-teal-800 font-extrabold text-xs py-2 px-2 rounded-xl shadow-xs">📱 פתח PDF עם צילומי מסך</a>
               <a href="${pdfUrl}" download="מדריך_למשתמש_המטבח_שלנו_לשבת_לפלאפון.pdf" class="text-center bg-white/15 border border-white/30 text-white font-extrabold text-xs py-2 px-2 rounded-xl">⬇️ הורד PDF</a>
             </div>
           </div>
           <div class="relative">
-            <input type="text" id="user-guide-search" oninput="filterUserGuideModal(this.value)" placeholder="🔍 חפש במדריך (למשל: אורח, יחידות, קניות, פעולה...)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium">
+            <input type="text" id="user-guide-search" oninput="filterUserGuideModal(this.value)" placeholder="🔍 חפש במדריך (למשל: שיתוף, תמונה, שישי, אורח, קניות...)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium">
           </div>
           <div id="user-guide-sections-box" class="space-y-2"></div>
         </div>

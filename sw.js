@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shabbat-kitchen-v2.0-lilac2';
+const CACHE_NAME = 'shabbat-kitchen-v2.1';
 const CORE_ASSETS = ['./', './index.html', './manifest.json?v=2.0.1', './icon-192.png?v=2.0.1', './icon-512.png?v=2.0.1'];
 
 self.addEventListener('install', (event) => {
