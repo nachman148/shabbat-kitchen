@@ -117,6 +117,53 @@
       to { width: 0%; }
     }
     .friday-splash-enter { animation: splashFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes potSteamRise {
+      0% { transform: translateY(1.5px); opacity: 0.35; }
+      50% { transform: translateY(-1.5px); opacity: 1; }
+      100% { transform: translateY(1.5px); opacity: 0.35; }
+    }
+    .pot-steam-active { animation: potSteamRise 1.3s ease-in-out infinite; }
+    @keyframes burstParticle {
+      0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; }
+      75% { opacity: 0.95; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.08) rotate(var(--rot)); opacity: 0; }
+    }
+    .celebrate-burst-dot {
+      position: fixed;
+      pointer-events: none;
+      z-index: 96;
+      animation: burstParticle 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes floatCelebrationBadge {
+      0% { transform: translate(-50%, 6px) scale(0.75); opacity: 0; }
+      18% { transform: translate(-50%, -14px) scale(1.06); opacity: 1; }
+      78% { transform: translate(-50%, -32px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -48px) scale(0.94); opacity: 0; }
+    }
+    .celebrate-float-badge {
+      position: fixed;
+      pointer-events: none;
+      z-index: 97;
+      animation: floatCelebrationBadge 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translate3d(var(--drift), 108vh, 0) rotate(var(--spin)); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      pointer-events: none;
+      z-index: 98;
+      animation: confettiFall var(--dur) cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay) forwards;
+    }
+    @keyframes celebrateCardPop {
+      0% { transform: scale(0.72) translateY(18px); opacity: 0; }
+      60% { transform: scale(1.04) translateY(-4px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .celebrate-card-pop { animation: celebrateCardPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -313,6 +360,21 @@
           <div id="friday-splash-progress" class="h-full bg-gradient-to-l from-amber-200 to-white rounded-full" style="width:100%"></div>
         </div>
         <div class="text-[11px] font-semibold text-white/75">הקש בכל מקום להמשך</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- מסך חגיגת סיום הכל לשבת (100% מנות + הכנות הושלמו!) -->
+  <div id="all-done-celebration" onclick="dismissAllDoneCelebration()" class="hidden fixed inset-0 z-[94] bg-purple-950/55 backdrop-blur-sm flex items-center justify-center p-6 cursor-pointer select-none">
+    <div class="celebrate-card-pop bg-gradient-to-br from-white via-teal-50 to-purple-50 border-2 border-purple-200 w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl space-y-3.5 relative overflow-hidden">
+      <div class="text-5xl leading-none drop-shadow-xs">🕯️🎉🕯️</div>
+      <div class="space-y-1">
+        <div class="inline-block bg-gradient-to-l from-teal-600 to-purple-600 text-white text-[11px] font-black px-3 py-0.5 rounded-full">100% מוכן לשבת!</div>
+        <h3 class="text-2xl font-black text-purple-950 leading-tight">סיימתם הכל לשבת!</h3>
+        <p class="text-xs font-bold text-purple-800/85 leading-relaxed">כל המנות וכל ההכנות הושלמו בהצלחה — אפשר לנוח ולקבל את השבת בשמחה 💛</p>
+      </div>
+      <div class="pt-1">
+        <span class="inline-block bg-purple-900 text-white text-sm font-black px-5 py-2 rounded-2xl shadow-md">שבת שלום ומבורך! ✨</span>
       </div>
     </div>
   </div>
@@ -803,10 +865,10 @@
               📖 פתח מדריך מהיר כאן באפליקציה
             </button>
             <div class="grid grid-cols-2 gap-2">
-              <a href="./user-guide-mobile.pdf?v=2.1" target="_blank" rel="noopener" class="text-center bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
+              <a href="./user-guide-mobile.pdf?v=2.2" target="_blank" rel="noopener" class="text-center bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
                 📱 פתח PDF לפלאפון
               </a>
-              <a href="./user-guide-mobile.pdf?v=2.1" download="מדריך_למשתמש_המטבח_שלנו_לשבת_לפלאפון.pdf" class="text-center bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
+              <a href="./user-guide-mobile.pdf?v=2.2" download="מדריך_למשתמש_המטבח_שלנו_לשבת_לפלאפון.pdf" class="text-center bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold py-2.5 px-2 rounded-xl transition">
                 ⬇️ הורד קובץ PDF
               </a>
             </div>
@@ -882,7 +944,33 @@
       doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, arrayUnion
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const APP_VERSION = 'v2.1';
+    const APP_VERSION = 'v2.2';
+
+    const BUILTIN_RECIPE_CARD_IMAGES = {
+      'חטיף קרמל ביסקוויטים': './recipe-cards/caramel-biscuit-snack.jpg'
+    };
+
+    function getRecipeCardImageUrl(recipe) {
+      if (!recipe) return '';
+      if (recipe.recipeCardImageUrl === '__none__') return '';
+      if (recipe.recipeCardImageUrl) return recipe.recipeCardImageUrl;
+      const key = String(recipe.title || '').trim().replace(/\s+/g, ' ');
+      return BUILTIN_RECIPE_CARD_IMAGES[key] || '';
+    }
+
+    function getSteamingPotIconHtml(isActive = false) {
+      const steamCls = isActive ? 'pot-steam-active' : '';
+      return `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g class="${steamCls}">
+          <path d="M8.5 7.2c-.6-1 .6-1.8 0-2.8"/>
+          <path d="M12 6.8c-.6-1 .6-1.8 0-2.8"/>
+          <path d="M15.5 7.2c-.6-1 .6-1.8 0-2.8"/>
+        </g>
+        <path d="M4.5 11h15"/>
+        <path d="M3 11.5h1.5M19.5 11.5H21"/>
+        <path d="M5.5 11v6.2a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3V11"/>
+      </svg>`;
+    }
 
     const RECIPE_UNITS = [
       'גרם', 'קילו', 'מ"ל',
@@ -3141,8 +3229,8 @@
       const sorted = [...state.tasks].sort((a, b) => Number(a.isDone) - Number(b.isDone));
       box.innerHTML = sorted.map(t => `
         <div class="flex items-center justify-between py-2.5 gap-2.5 transition ${t.isDone ? 'opacity-55' : ''}">
-          <button onclick="toggleTaskDone('${t.id}')" class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black transition ${t.isDone ? 'bg-purple-600 border-purple-600 text-white' : 'border-slate-300 bg-white'}">${t.isDone ? '✓' : ''}</button>
-          <div onclick="toggleTaskDone('${t.id}')" class="flex-1 min-w-0 text-right cursor-pointer">
+          <button onclick="toggleTaskDone('${t.id}', event)" class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black transition ${t.isDone ? 'bg-purple-600 border-purple-600 text-white' : 'border-slate-300 bg-white'}">${t.isDone ? '✓' : ''}</button>
+          <div onclick="toggleTaskDone('${t.id}', event)" class="flex-1 min-w-0 text-right cursor-pointer">
             <div class="text-sm font-bold ${t.isDone ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(t.title)}</div>
             ${t.guestName ? `<span class="inline-block mt-0.5 bg-purple-100 text-purple-900 text-[10px] font-bold px-2 py-0.5 rounded-full">עבור: ${esc(t.guestName)}</span>` : ''}
             ${t.linkedRecipeId ? (t.isOneTime ? `<span class="inline-block mt-0.5 bg-teal-50 border border-teal-200 text-teal-900 text-[10px] font-bold px-2 py-0.5 rounded-full">⚡ חד-פעמי ממתכון</span>` : `<span class="inline-block mt-0.5 bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full">📖 ממתכון</span>`) : ''}
@@ -3150,6 +3238,150 @@
           <button onclick="deleteTask('${t.id}')" title="מחק משימה" class="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs shrink-0">✕</button>
         </div>
       `).join('');
+    }
+
+    // --- אנימציות חגיגיות בסיום מנה / הכנה / סיום הכל לשבת ---
+    let allDoneCelebrationTimer = null;
+
+    function getEventPoint(ev) {
+      if (ev && typeof ev.clientX === 'number' && typeof ev.clientY === 'number' && (ev.clientX || ev.clientY)) {
+        return { x: ev.clientX, y: ev.clientY };
+      }
+      if (ev?.currentTarget?.getBoundingClientRect) {
+        const r = ev.currentTarget.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      return { x: window.innerWidth / 2, y: Math.min(260, window.innerHeight * 0.35) };
+    }
+
+    function spawnCompletionBurst(ev, badgeText = '✨ בוצע!', palette = ['#A36DC3', '#5E2279', '#D7BCEB', '#F59E0B', '#FDE047'], particleCount = 16) {
+      const { x, y } = getEventPoint(ev);
+      const safeX = Math.max(40, Math.min(window.innerWidth - 40, x));
+      const safeY = Math.max(60, Math.min(window.innerHeight - 80, y));
+
+      for (let i = 0; i < particleCount; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'celebrate-burst-dot';
+        const angle = (Math.PI * 2 * i) / particleCount + (Math.random() - 0.5) * 0.35;
+        const dist = 34 + Math.random() * 54;
+        const dx = Math.round(Math.cos(angle) * dist);
+        const dy = Math.round(Math.sin(angle) * dist - 12);
+        const size = 6 + Math.round(Math.random() * 5);
+        dot.style.left = `${safeX}px`;
+        dot.style.top = `${safeY}px`;
+        dot.style.width = `${size}px`;
+        dot.style.height = `${i % 3 === 0 ? size : Math.round(size * 0.65)}px`;
+        dot.style.borderRadius = i % 2 === 0 ? '9999px' : '3px';
+        dot.style.backgroundColor = palette[i % palette.length];
+        dot.style.setProperty('--dx', `${dx}px`);
+        dot.style.setProperty('--dy', `${dy}px`);
+        dot.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 320)}deg`);
+        document.body.appendChild(dot);
+        setTimeout(() => dot.remove(), 760);
+      }
+
+      if (badgeText) {
+        const badge = document.createElement('div');
+        badge.className = 'celebrate-float-badge bg-gradient-to-l from-teal-600 to-purple-700 text-white text-xs font-black px-3 py-1 rounded-full shadow-lg border border-white/30 whitespace-nowrap';
+        badge.style.left = `${safeX}px`;
+        badge.style.top = `${safeY - 10}px`;
+        badge.textContent = badgeText;
+        document.body.appendChild(badge);
+        setTimeout(() => badge.remove(), 1200);
+      }
+      try { navigator.vibrate?.(30); } catch (e) {}
+    }
+
+    function launchConfettiShower(count = 60) {
+      const colors = ['#A36DC3', '#763694', '#5E2279', '#CFAEE2', '#F59E0B', '#FDE047', '#EC4899', '#FFFFFF'];
+      const symbols = ['', '', '', '✨', '🕯️', '⭐'];
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'confetti-piece';
+        const sym = symbols[i % symbols.length];
+        const leftPct = Math.random() * 100;
+        const dur = (1.9 + Math.random() * 1.5).toFixed(2) + 's';
+        const delay = (Math.random() * 0.55).toFixed(2) + 's';
+        const drift = `${Math.round((Math.random() - 0.5) * 140)}px`;
+        const spin = `${Math.round((Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 480))}deg`;
+
+        piece.style.left = `${leftPct}%`;
+        piece.style.setProperty('--dur', dur);
+        piece.style.setProperty('--delay', delay);
+        piece.style.setProperty('--drift', drift);
+        piece.style.setProperty('--spin', spin);
+
+        if (sym) {
+          piece.textContent = sym;
+          piece.style.fontSize = `${13 + Math.round(Math.random() * 8)}px`;
+        } else {
+          const w = 7 + Math.round(Math.random() * 6);
+          const h = 10 + Math.round(Math.random() * 8);
+          piece.style.width = `${w}px`;
+          piece.style.height = `${h}px`;
+          piece.style.borderRadius = i % 2 === 0 ? '3px' : '9999px';
+          piece.style.backgroundColor = colors[i % colors.length];
+        }
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3900);
+      }
+    }
+
+    window.dismissAllDoneCelebration = () => {
+      if (allDoneCelebrationTimer) { clearTimeout(allDoneCelebrationTimer); allDoneCelebrationTimer = null; }
+      const el = document.getElementById('all-done-celebration');
+      if (!el || el.classList.contains('hidden')) return;
+      el.style.transition = 'opacity 0.25s ease';
+      el.style.opacity = '0';
+      setTimeout(() => {
+        el.classList.add('hidden');
+        el.style.opacity = '';
+        el.style.transition = '';
+      }, 250);
+    };
+
+    function triggerAllDoneCelebration(durationMs = 4600) {
+      launchConfettiShower(64);
+      const el = document.getElementById('all-done-celebration');
+      if (el) {
+        if (allDoneCelebrationTimer) clearTimeout(allDoneCelebrationTimer);
+        el.style.opacity = '';
+        el.style.transition = '';
+        el.classList.remove('hidden');
+        if (durationMs > 0) {
+          allDoneCelebrationTimer = setTimeout(() => window.dismissAllDoneCelebration(), durationMs);
+        }
+      }
+      try { navigator.vibrate?.([40, 60, 40, 60, 90]); } catch (e) {}
+    }
+
+    window.__showAllDoneCelebrationDemo = (durationMs = 0) => {
+      triggerAllDoneCelebration(durationMs);
+    };
+
+    function celebrateCompletionProgress(kind, ev, nextPrepDone, prepTotal, nextTasksDone, tasksTotal) {
+      const grandTotal = prepTotal + tasksTotal;
+      const grandDone = nextPrepDone + nextTasksDone;
+      if (grandTotal > 0 && grandDone === grandTotal) {
+        spawnCompletionBurst(ev, '🎉 100% מוכן לשבת!', ['#FDE047', '#F59E0B', '#A36DC3', '#5E2279', '#FFFFFF'], 22);
+        setTimeout(() => triggerAllDoneCelebration(4600), 180);
+        return;
+      }
+      if (kind === 'dish') {
+        if (prepTotal > 0 && nextPrepDone === prepTotal) {
+          spawnCompletionBurst(ev, '🎉 כל המנות מוכנות!', ['#FDE047', '#A36DC3', '#5E2279', '#F59E0B'], 22);
+          launchConfettiShower(28);
+        } else {
+          spawnCompletionBurst(ev, '🍲 מנה מוכנה!', ['#A36DC3', '#5E2279', '#D7BCEB', '#F59E0B', '#FDE047'], 16);
+        }
+      } else {
+        if (tasksTotal > 0 && nextTasksDone === tasksTotal) {
+          spawnCompletionBurst(ev, '🎉 כל ההכנות הושלמו!', ['#FDE047', '#763694', '#CFAEE2', '#F59E0B'], 22);
+          launchConfettiShower(28);
+        } else {
+          spawnCompletionBurst(ev, '✨ הכנה הושלמה!', ['#763694', '#A36DC3', '#E6D3EE', '#F59E0B'], 14);
+        }
+      }
     }
 
     async function saveTasksToCloud() {
@@ -3166,10 +3398,16 @@
       renderPrepTab();
     };
 
-    window.toggleTaskDone = async (id) => {
+    window.toggleTaskDone = async (id, ev) => {
       const t = state.tasks.find(x => x.id === id);
       if (!t) return;
-      t.isDone = !t.isDone;
+      const markingDone = !t.isDone;
+      t.isDone = markingDone;
+      if (markingDone) {
+        const prepDone = state.prepItems.filter(p => p.isDone).length;
+        const tasksDone = state.tasks.filter(x => x.isDone).length;
+        celebrateCompletionProgress('task', ev, prepDone, state.prepItems.length, tasksDone, state.tasks.length);
+      }
       await saveTasksToCloud();
       // אם זו פעולת המשך שמקושרת לתזכורת — סימון V על הפעולה מכבה אוטומטית את התזכורת (והורדת V מדליקה חזרה)
       if (t.linkedReminderId && state.reminders.some(r => r.id === t.linkedReminderId)) {
@@ -3377,7 +3615,7 @@
         const guestTags = (it.guestNames || []).map(gn => `<span class="bg-purple-100 text-purple-900 text-[10px] font-bold px-2 py-0.5 rounded-full">עבור: ${esc(gn)}</span>`).join('');
         return `
           <div class="flex items-center justify-between px-3.5 py-3 gap-2 transition ${it.isDone ? 'bg-teal-50/35 opacity-75' : ''}">
-            <button onclick="togglePrepDone('${it.id}')" class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black transition ${it.isDone ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'}">${it.isDone ? '✓' : ''}</button>
+            <button onclick="togglePrepDone('${it.id}', event)" class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-black transition ${it.isDone ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'}">${it.isDone ? '✓' : ''}</button>
             <div class="min-w-0 flex-1 text-right ${hasRecipe ? 'cursor-pointer' : ''}" ${hasRecipe ? `onclick="openRecipeModal('${it.recipeId}', ${mult})"` : ''}>
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-bold ${it.isDone ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(it.title)}</span>
@@ -3448,10 +3686,16 @@
     }
 
     // סימון V על מנה לא מוחק ולא מכבה את פעולת ההמשך ב"דברים שיש לעשות"
-    window.togglePrepDone = async (id) => {
+    window.togglePrepDone = async (id, ev) => {
       const item = state.prepItems.find(p => p.id === id);
       if (!item) return;
-      await updateDoc(doc(db, 'kitchen_shabbat_prep', id), { isDone: !item.isDone, updatedAt: Date.now() });
+      const markingDone = !item.isDone;
+      if (markingDone) {
+        const nextPrepDone = state.prepItems.filter(p => p.id === id ? true : p.isDone).length;
+        const tasksDone = state.tasks.filter(t => t.isDone).length;
+        celebrateCompletionProgress('dish', ev, nextPrepDone, state.prepItems.length, tasksDone, state.tasks.length);
+      }
+      await updateDoc(doc(db, 'kitchen_shabbat_prep', id), { isDone: markingDone, updatedAt: Date.now() });
     };
 
     window.openPrepMultiplierModal = (prepId) => {
@@ -3827,7 +4071,7 @@
             <div role="button" tabindex="0" onclick="openRecipeModal('${r.id}')" class="flex-1 text-right min-w-0 cursor-pointer">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-extrabold text-slate-900 truncate">${esc(r.title)}</span>
-                ${r.recipeCardImageUrl ? `<span title="יש תמונת מתכון מעוצבת" class="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded">🖼️</span>` : ''}
+                ${getRecipeCardImageUrl(r) ? `<span title="יש תמונת מתכון מעוצבת" class="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded">🖼️</span>` : ''}
                 ${hasFollowUps ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">🔔</span>` : ''}
               </div>
               <div class="flex items-center gap-1 flex-wrap mt-1">
@@ -3876,9 +4120,9 @@
       if (state.wakeLock) {
         await releaseWakeLock();
         if (btn) {
-          btn.textContent = '💡';
+          btn.innerHTML = getSteamingPotIconHtml(false);
           btn.title = 'מצב בישול: כבוי (לחץ להשאיר מסך דלוק)';
-          btn.className = 'w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm transition shrink-0';
+          btn.className = 'w-8 h-8 rounded-full bg-slate-100 hover:bg-purple-50 text-purple-800 flex items-center justify-center transition shrink-0';
         }
         showToast('מצב בישול כובה', 'info', 1800);
         return;
@@ -3887,11 +4131,11 @@
       try {
         state.wakeLock = await navigator.wakeLock.request('screen');
         if (btn) {
-          btn.textContent = '🔆';
+          btn.innerHTML = getSteamingPotIconHtml(true);
           btn.title = 'מצב בישול פעיל: המסך נשאר דלוק';
-          btn.className = 'w-8 h-8 rounded-full bg-purple-600 text-white shadow-sm flex items-center justify-center text-sm transition shrink-0';
+          btn.className = 'w-8 h-8 rounded-full bg-purple-600 text-white shadow-sm flex items-center justify-center transition shrink-0';
         }
-        showToast('מצב בישול פעיל — המסך יישאר דלוק 🔆');
+        showToast('מצב בישול פעיל — המסך יישאר דלוק 🍲');
       } catch (e) {}
     };
 
@@ -4282,8 +4526,9 @@
       try {
         let blob = null;
         let ext = 'png';
-        if (r.recipeCardImageUrl) {
-          blob = await dataUrlOrSrcToBlob(r.recipeCardImageUrl);
+        const cardImgUrl = getRecipeCardImageUrl(r);
+        if (cardImgUrl) {
+          blob = await dataUrlOrSrcToBlob(cardImgUrl);
           if (blob?.type === 'image/jpeg') ext = 'jpg';
           else if (blob?.type === 'image/webp') ext = 'webp';
         } else {
@@ -4329,7 +4574,8 @@
       if (!r) return;
       const mult = Number(initialMultiplier) > 0 ? Math.round(Number(initialMultiplier) * 100) / 100 : 1;
       const isCustomMult = Math.abs(mult - 1) >= 0.001;
-      const hasGraphic = Boolean(r.recipeCardImageUrl);
+      const cardImgUrl = getRecipeCardImageUrl(r);
+      const hasGraphic = Boolean(cardImgUrl);
       const startView = (hasGraphic && opts.viewMode === 'image') ? 'image' : 'list';
       const openFollowUps = Boolean(opts.openFollowUps);
       const openMult = Boolean(opts.openMult) || isCustomMult;
@@ -4352,7 +4598,7 @@
       // כפתורי פעולה קומפקטיים בסרגל הכותרת העליון — משאיר את גוף המתכון נקי לגמרי!
       const headerActionsHtml = `
         <button type="button" onclick="shareRecipeAsImage('${esc(r.id)}')" title="שתף מתכון כתמונה (ווצאפ / מייל / טלגרם)" class="w-8 h-8 rounded-full bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 flex items-center justify-center text-sm transition shrink-0">📤</button>
-        <button type="button" id="btn-wake-lock" onclick="toggleWakeLock()" title="${state.wakeLock ? 'מצב בישול פעיל: המסך נשאר דלוק' : 'מצב בישול: כבוי (לחץ להשאיר מסך דלוק)'}" class="w-8 h-8 rounded-full ${state.wakeLock ? 'bg-purple-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'} flex items-center justify-center text-sm transition shrink-0">${state.wakeLock ? '🔆' : '💡'}</button>
+        <button type="button" id="btn-wake-lock" onclick="toggleWakeLock()" title="${state.wakeLock ? 'מצב בישול פעיל: המסך נשאר דלוק' : 'מצב בישול: כבוי (לחץ להשאיר מסך דלוק)'}" class="w-8 h-8 rounded-full ${state.wakeLock ? 'bg-purple-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-purple-50 text-purple-800'} flex items-center justify-center transition shrink-0">${getSteamingPotIconHtml(Boolean(state.wakeLock))}</button>
       `;
 
       const followUpsPanelHtml = `
@@ -4401,7 +4647,7 @@
       const imageViewHtml = hasGraphic ? `
         <div id="rm-view-image" class="${startView === 'image' ? '' : 'hidden'} space-y-3">
           <div class="relative bg-purple-50/40 rounded-2xl border border-purple-200/80 overflow-hidden shadow-sm">
-            <img src="${esc(r.recipeCardImageUrl)}" onclick="openRecipeImageLightbox(this.src, '${esc(r.title)}')" class="w-full h-auto object-contain cursor-zoom-in block" alt="${esc(r.title)}">
+            <img src="${esc(cardImgUrl)}" onclick="openRecipeImageLightbox(this.src, '${esc(r.title)}')" class="w-full h-auto object-contain cursor-zoom-in block" alt="${esc(r.title)}">
           </div>
           <div class="text-center text-[11px] font-semibold text-slate-400">🔍 הקש על התמונה להגדלה למסך מלא</div>
           <div class="grid grid-cols-3 gap-2">
@@ -5200,12 +5446,12 @@ ${rawText.slice(0, 8000)}`;
       const existing = recipeId ? state.recipes.find(x => x.id === recipeId) : null;
       const data = prefill || existing || { id: null, title: '', category: 'סלטים', tags: [], prepTime: '', notes: '', imageUrl: '', recipeCardImageUrl: '', ingredients: [{ name: '', amount: '', unit: 'גרם', section: '' }], steps: [{ text: '', timerMinutes: 0, section: '' }], followUpActions: [] };
       state.recipeFormImageUrl = data.imageUrl || '';
-      state.recipeFormCardImageUrl = data.recipeCardImageUrl || existing?.recipeCardImageUrl || '';
+      state.recipeFormCardImageUrl = getRecipeCardImageUrl(data) || getRecipeCardImageUrl(existing) || '';
       state.recipeFormTags = [...new Set((data.tags || []).map(t => String(t || '').trim().replace(/^#/, '')).filter(Boolean))];
       const catOpts = RECIPE_CATEGORIES.map(c => `<option value="${c}" ${(data.category || 'כללי') === c ? 'selected' : ''}>${c}</option>`).join('');
 
       const optionalBadges = [];
-      if (state.recipeFormCardImageUrl) optionalBadges.push('🖼️ מתכון מעוצב כתמונה');
+      if (state.recipeFormCardImageUrl && state.recipeFormCardImageUrl !== '__none__') optionalBadges.push('🖼️ מתכון מעוצב כתמונה');
       if (state.recipeFormImageUrl) optionalBadges.push('📷 תמונת מנה');
       if (state.recipeFormTags.length) optionalBadges.push(`🏷️ ${state.recipeFormTags.length} תגיות`);
       if (data.prepTime) optionalBadges.push(`⏱️ ${data.prepTime}`);
@@ -5383,7 +5629,8 @@ ${rawText.slice(0, 8000)}`;
     };
 
     window.clearRecipeFormCardImage = () => {
-      state.recipeFormCardImageUrl = '';
+      const title = (document.getElementById('rf-title')?.value || '').trim().replace(/\s+/g, ' ');
+      state.recipeFormCardImageUrl = BUILTIN_RECIPE_CARD_IMAGES[title] ? '__none__' : '';
       document.getElementById('rf-card-img-preview-wrap')?.classList.add('hidden');
       const img = document.getElementById('rf-card-img-preview');
       if (img) img.src = '';
@@ -7254,7 +7501,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
         items: [
           'ביום שישי החל מ-10:00 בבוקר, בכל פעם שפותחים את האפליקציה מוצג לרגע מסך שבת חגיגי עם נרות מהבהבים, שעת כניסת השבת וכמה זמן נותר עד אז (נסגר מעצמו או בהקשה).',
           'כרטיס השבת למעלה מציג פרשת שבוע, שעת הדלקת נרות, ספירה לאחור ומד התקדמות כולל (מנות + משימות).',
-          'המנות שעדיין לא הוכנו מסודרות לפי קטגוריות (סלטים, דגים, מרקים, עיקריות...). ברגע שמסמנים ✓ על מנה — היא עוברת למטה לקטגוריה משותפת "✅ בוצע" כדי שהרשימה תישאר נקייה.',
+          'המנות שעדיין לא הוכנו מסודרות לפי קטגוריות (סלטים, דגים, מרקים, עיקריות...). ברגע שמסמנים ✓ על מנה או הכנה קופצת אנימציית חגיגה — וכשמסיימים 100% מהכל נפתח מסך חגיגת שבת שלום עם קונפטי! 🎉',
           'לחיצה על שם המנה פותחת את המתכון, ולחיצה על ×1 משנה כמות לשבת זו בלבד. בתחתית המסך יש כפתור 🔄 איפוס לשבת הבאה למוצ"ש.'
         ]
       },
@@ -7286,7 +7533,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
         items: [
           'הצג כתמונה / הצג כרשימה: בעריכת המתכון (תחת ⚙️ עוד אפשרויות ותמונות) אפשר להעלות גרפיקה מעוצבת של המתכון — ובראש המתכון יופיע כפתור מתחלף להחלפה חלקה בין הרשימה לתמונה (עם הקשה להגדלה למסך מלא).',
           '📤 שיתוף כתמונה (בסרגל העליון): שולח ישירות לווצאפ, מייל או טלגרם את התמונה המעוצבת שהעלית — ואם עדיין אין תמונה מעוצבת, האפליקציה יוצרת אוטומטית כרטיס מתכון מעוצב כתמונה!',
-          'תצוגה נקייה בלי עומס כפתורים: 💡 מצב בישול (מסך דלוק) ו-📤 שיתוף נמצאים בסרגל העליון, והכלים ⚖️ מכפיל (×0.5 / ×1.5 / ×2) ו-📝 פעולות ל"דברים שיש לעשות" (⚡ חד-פעמי / 🔁 קבוע) מקופלים לכפתורים קומפקטיים ונפתחים בלחיצה.'
+          'תצוגה נקייה בלי עומס כפתורים: 🍲 מצב בישול (סיר מהביל לשמירת מסך דלוק) ו-📤 שיתוף נמצאים בסרגל העליון, והכלים ⚖️ מכפיל (×0.5 / ×1.5 / ×2) ו-📝 פעולות ל"דברים שיש לעשות" (⚡ חד-פעמי / 🔁 קבוע) מקופלים לכפתורים קומפקטיים ונפתחים בלחיצה.'
         ]
       },
       {
@@ -7362,7 +7609,7 @@ ${ytBlock}${webBlock}${rawText ? '\nטקסט המתכון:\n' + rawText : ''}`;
     };
 
     window.openUserGuideModal = () => {
-      const pdfUrl = `./user-guide-mobile.pdf?v=2.1`;
+      const pdfUrl = `./user-guide-mobile.pdf?v=2.2`;
       window.openModal(`📖 מדריך למשתמש (${APP_VERSION})`, `
         <div class="space-y-3">
           <div class="bg-gradient-to-l from-teal-600 to-purple-600 text-white rounded-2xl p-3.5 space-y-2">

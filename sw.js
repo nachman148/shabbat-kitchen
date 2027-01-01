@@ -1,5 +1,5 @@
-const CACHE_NAME = 'shabbat-kitchen-v2.1';
-const CORE_ASSETS = ['./', './index.html', './manifest.json?v=2.0.1', './icon-192.png?v=2.0.1', './icon-512.png?v=2.0.1'];
+const CACHE_NAME = 'shabbat-kitchen-v2.2';
+const CORE_ASSETS = ['./', './index.html', './manifest.json?v=2.0.1', './icon-192.png?v=2.0.1', './icon-512.png?v=2.0.1', './recipe-cards/caramel-biscuit-snack.jpg'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
